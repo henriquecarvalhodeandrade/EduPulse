@@ -6,15 +6,20 @@
 
 {% block content %}
 <div class="bg-white p-4 rounded-lg shadow-sm border">
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-8 gap-4 items-end">
-        <div class="xl:col-span-1"><label for="filtroCurso" class="text-sm font-medium text-slate-700">Curso:</label><select id="filtroCurso" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option></select></div>
-        <div class="xl:col-span-1"><label for="filtroPeriodo" class="text-sm font-medium text-slate-700">Período:</label><select id="filtroPeriodo" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option></select></div>
-        <div class="xl:col-span-1"><label for="filtroSexo" class="text-sm font-medium text-slate-700">Sexo:</label><select id="filtroSexo" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option></select></div>
-        <div class="xl:col-span-1"><label for="filtroRaca" class="text-sm font-medium text-slate-700">Cor/Raça:</label><select id="filtroRaca" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option></select></div>
-        <div class="xl:col-span-1"><label for="filtroEscola" class="text-sm font-medium text-slate-700">Escola Origem:</label><select id="filtroEscola" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option></select></div>
-        <div class="xl:col-span-1"><label for="filtroIngresso" class="text-sm font-medium text-slate-700">Forma Ingresso:</label><select id="filtroIngresso" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option></select></div>
-        <div class="xl:col-span-1"><label for="filtroPcd" class="text-sm font-medium text-slate-700">PCD:</label><select id="filtroPcd" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option><option value="true">Sim</option><option value="false">Não</option></select></div>
-        <div class="flex items-end gap-2"><button id="btnAplicarFiltros" class="w-full bg-blue-800 text-white px-4 py-2 rounded-md hover:bg-blue-900">Aplicar</button><button id="btnLimparFiltros" class="w-full bg-slate-600 text-white px-4 py-2 rounded-md hover:bg-slate-700">Limpar</button></div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 items-end">
+        
+        <div><label for="filtroCurso" class="text-sm font-medium text-slate-700">Curso:</label><select id="filtroCurso" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option></select></div>
+        <div><label for="filtroPeriodo" class="text-sm font-medium text-slate-700">Período:</label><select id="filtroPeriodo" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option></select></div>
+        <div><label for="filtroSexo" class="text-sm font-medium text-slate-700">Sexo:</label><select id="filtroSexo" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option></select></div>
+        <div><label for="filtroRaca" class="text-sm font-medium text-slate-700">Cor/Raça:</label><select id="filtroRaca" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option></select></div>
+        <div><label for="filtroEscola" class="text-sm font-medium text-slate-700">Escola Origem:</label><select id="filtroEscola" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option></select></div>
+        <div><label for="filtroIngresso" class="text-sm font-medium text-slate-700">Forma Ingresso:</label><select id="filtroIngresso" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option></select></div>
+        <div><label for="filtroPcd" class="text-sm font-medium text-slate-700">PCD:</label><select id="filtroPcd" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option><option value="true">Sim</option><option value="false">Não</option></select></div>
+        
+        <div class="flex items-end gap-2">
+            <button id="btnAplicarFiltros" class="w-full bg-blue-800 text-white px-4 py-2 rounded-md hover:bg-blue-900">Aplicar</button>
+            <button id="btnLimparFiltros" class="w-full bg-slate-600 text-white px-4 py-2 rounded-md hover:bg-slate-700">Limpar</button>
+        </div>
     </div>
 </div>
 
