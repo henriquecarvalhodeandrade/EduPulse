@@ -8,56 +8,71 @@ api_bp = Blueprint('api_bp', __name__, url_prefix='/api')
 @api_bp.route('/opcoes_filtro')
 def api_opcoes_filtro():
     try:
+        # Buscando opções para os filtros
         cursos_db = db.session.query(Curso.nome).distinct().order_by(Curso.nome).all()
         periodos_db = db.session.query(Turma.periodo).distinct().order_by(Turma.periodo.desc()).all()
-        generos_db = db.session.query(Aluno.genero).distinct().filter(Aluno.genero.isnot(None)).all()
+        sexos_db = db.session.query(Aluno.sexo).distinct().filter(Aluno.sexo.isnot(None)).all()
+        escolas_db = db.session.query(Aluno.escola_origem).distinct().filter(Aluno.escola_origem.isnot(None)).all()
+        ingressos_db = db.session.query(Aluno.forma_ingresso).distinct().filter(Aluno.forma_ingresso.isnot(None)).all()
+        racas_db = db.session.query(Aluno.cor_raca).distinct().filter(Aluno.cor_raca.isnot(None)).all()
+
+        # Formatando as listas
         cursos = [item[0] for item in cursos_db]
         periodos = [item[0] for item in periodos_db]
-        generos = [item[0] for item in generos_db]
-        return jsonify({'cursos': cursos, 'periodos': periodos, 'generos': generos})
+        sexos = [item[0] for item in sexos_db]
+        escolas = [item[0] for item in escolas_db]
+        ingressos = [item[0] for item in ingressos_db]
+        racas = [item[0] for item in racas_db]
+
+        return jsonify({
+            'cursos': cursos, 
+            'periodos': periodos, 
+            'sexos': sexos,
+            'escolas': escolas,
+            'ingressos': ingressos,
+            'racas': racas
+        })
     except Exception as e:
+        print(f"Erro em /api/opcoes_filtro: {e}")
         return jsonify(error=f"Erro ao buscar opções de filtro: {e}"), 500
 
 @api_bp.route('/dados_dashboard')
 def api_dados_dashboard():
     try:
-        filtro_curso = request.args.get('curso')
-        filtro_periodo = request.args.get('periodo')
-        filtro_genero = request.args.get('genero')
-        filtro_pcd = request.args.get('pcd')
+        query_base = db.session.query(Aluno).join(Turma).join(Curso)
 
-        # CORREÇÃO: Usamos .select_from() para dizer ao SQLAlchemy para começar pela tabela Aluno.
-        query_status = db.session.query(Aluno.status, func.count(Aluno.id))\
-            .select_from(Aluno).join(Turma).join(Curso)
+        # Lendo todos os filtros possíveis da URL
+        if request.args.get('curso'):
+            query_base = query_base.filter(Curso.nome == request.args.get('curso'))
+        if request.args.get('periodo'):
+            query_base = query_base.filter(Turma.periodo == request.args.get('periodo'))
+        if request.args.get('sexo'):
+            query_base = query_base.filter(Aluno.sexo == request.args.get('sexo'))
+        if request.args.get('pcd'):
+            query_base = query_base.filter(Aluno.pcd == (request.args.get('pcd').lower() == 'true'))
+        if request.args.get('escola'):
+            query_base = query_base.filter(Aluno.escola_origem == request.args.get('escola'))
+        if request.args.get('ingresso'):
+            query_base = query_base.filter(Aluno.forma_ingresso == request.args.get('ingresso'))
+        if request.args.get('raca'):
+            query_base = query_base.filter(Aluno.cor_raca == request.args.get('raca'))
+
+        dados_filtrados_subquery = query_base.subquery()
+
+        # Cálculos para os gráficos (lógica inalterada, agora opera sobre os dados já filtrados)
+        dados_db_cursos = db.session.query(Curso.nome, func.count(dados_filtrados_subquery.c.id)).join(Turma, Curso.id == Turma.curso_id).join(dados_filtrados_subquery, Turma.id == dados_filtrados_subquery.c.turma_id).group_by(Curso.nome).all()
+        dados_db_status = db.session.query(dados_filtrados_subquery.c.status_academico, func.count(dados_filtrados_subquery.c.id)).group_by(dados_filtrados_subquery.c.status_academico).all()
+        dados_db_evasao_curso = db.session.query(Curso.nome, func.count(dados_filtrados_subquery.c.id)).join(Turma, Curso.id == Turma.curso_id).join(dados_filtrados_subquery, Turma.id == dados_filtrados_subquery.c.turma_id).filter(dados_filtrados_subquery.c.status_academico == 'Evadido').group_by(Curso.nome).all()
+        dados_db_evasao_ingresso = db.session.query(dados_filtrados_subquery.c.forma_ingresso, func.count(dados_filtrados_subquery.c.id)).filter(dados_filtrados_subquery.c.status_academico == 'Evadido').group_by(dados_filtrados_subquery.c.forma_ingresso).all()
+
+        resposta_json = {
+            'cursos_chart': {'labels': [i[0] for i in dados_db_cursos], 'data': [i[1] for i in dados_db_cursos]},
+            'status_chart': {'labels': [i[0] for i in dados_db_status], 'data': [i[1] for i in dados_db_status]},
+            'evasao_curso_chart': {'labels': [i[0] for i in dados_db_evasao_curso], 'data': [i[1] for i in dados_db_evasao_curso]},
+            'evasao_ingresso_chart': {'labels': [i[0] for i in dados_db_evasao_ingresso], 'data': [i[1] for i in dados_db_evasao_ingresso]}
+        }
         
-        # CORREÇÃO: Usamos .select_from() para dizer ao SQLAlchemy para começar pela tabela Curso.
-        query_cursos = db.session.query(Curso.nome, func.count(Aluno.id))\
-            .select_from(Curso).join(Turma).join(Aluno)
-
-        # Aplicando os filtros (lógica inalterada, já estava correta)
-        if filtro_curso:
-            query_status = query_status.filter(Curso.nome == filtro_curso)
-            query_cursos = query_cursos.filter(Curso.nome == filtro_curso)
-        if filtro_periodo:
-            query_status = query_status.filter(Turma.periodo == filtro_periodo)
-            query_cursos = query_cursos.filter(Turma.periodo == filtro_periodo)
-        if filtro_genero:
-            query_status = query_status.filter(Aluno.genero == filtro_genero)
-            query_cursos = query_cursos.filter(Aluno.genero == filtro_genero)
-        if filtro_pcd:
-            is_pcd = filtro_pcd.lower() == 'true'
-            query_status = query_status.filter(Aluno.pcd == is_pcd)
-            query_cursos = query_cursos.filter(Aluno.pcd == is_pcd)
-
-        # Executando as queries
-        dados_db_status = query_status.group_by(Aluno.status).all()
-        dados_db_cursos = query_cursos.group_by(Curso.nome).all()
-        
-        # Formatação dos dados (lógica inalterada)
-        dados_grafico_status = {'labels': [i[0] for i in dados_db_status], 'data': [i[1] for i in dados_db_status]}
-        dados_grafico_cursos = {'labels': [i[0] for i in dados_db_cursos], 'data': [i[1] for i in dados_db_cursos]}
-        return jsonify({'status_chart': dados_grafico_status, 'cursos_chart': dados_grafico_cursos})
+        return jsonify(resposta_json)
     except Exception as e:
-        # Imprime o erro no terminal para depuração
         print(f"!!!!!! ERRO NA ROTA /dados_dashboard: {e}")
         return jsonify(error="Erro interno ao buscar dados do dashboard"), 500
