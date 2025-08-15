@@ -7,7 +7,6 @@
 {% block content %}
 <div class="bg-white p-4 rounded-lg shadow-sm border">
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 items-end">
-        
         <div><label for="filtroCurso" class="text-sm font-medium text-slate-700">Curso:</label><select id="filtroCurso" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option></select></div>
         <div><label for="filtroPeriodo" class="text-sm font-medium text-slate-700">Período:</label><select id="filtroPeriodo" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option></select></div>
         <div><label for="filtroSexo" class="text-sm font-medium text-slate-700">Sexo:</label><select id="filtroSexo" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option></select></div>
@@ -15,19 +14,15 @@
         <div><label for="filtroEscola" class="text-sm font-medium text-slate-700">Escola Origem:</label><select id="filtroEscola" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option></select></div>
         <div><label for="filtroIngresso" class="text-sm font-medium text-slate-700">Forma Ingresso:</label><select id="filtroIngresso" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option></select></div>
         <div><label for="filtroPcd" class="text-sm font-medium text-slate-700">PCD:</label><select id="filtroPcd" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md"><option value="">Todos</option><option value="true">Sim</option><option value="false">Não</option></select></div>
-        
-        <div class="flex items-end gap-2">
-            <button id="btnAplicarFiltros" class="w-full bg-blue-800 text-white px-4 py-2 rounded-md hover:bg-blue-900">Aplicar</button>
-            <button id="btnLimparFiltros" class="w-full bg-slate-600 text-white px-4 py-2 rounded-md hover:bg-slate-700">Limpar</button>
-        </div>
+        <div class="flex items-end gap-2"><button id="btnAplicarFiltros" class="w-full bg-blue-800 text-white px-4 py-2 rounded-md hover:bg-blue-900">Aplicar</button><button id="btnLimparFiltros" class="w-full bg-slate-600 text-white px-4 py-2 rounded-md hover:bg-slate-700">Limpar</button></div>
     </div>
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    <div class="bg-white p-6 rounded-lg shadow-sm border"><h3 class="font-bold text-slate-800 mb-4">Total de Alunos por Curso</h3><canvas id="graficoCursos"></canvas></div>
-    <div class="bg-white p-6 rounded-lg shadow-sm border"><h3 class="font-bold text-slate-800 mb-4">Visão Geral por Status Acadêmico</h3><div class="max-w-xs mx-auto"><canvas id="graficoStatus"></canvas></div></div>
-    <div class="bg-white p-6 rounded-lg shadow-sm border"><h3 class="font-bold text-slate-800 mb-4">Evasão por Curso</h3><canvas id="graficoEvasaoCurso"></canvas></div>
-    <div class="bg-white p-6 rounded-lg shadow-sm border"><h3 class="font-bold text-slate-800 mb-4">Evasão por Forma de Ingresso</h3><div class="max-w-xs mx-auto"><canvas id="graficoEvasaoIngresso"></canvas></div></div>
+    <div class="bg-white p-6 rounded-lg shadow-sm border"><h3 class="font-bold text-slate-800 mb-4">Total de Alunos por Curso</h3><div id="graficoCursos"></div></div>
+    <div class="bg-white p-6 rounded-lg shadow-sm border"><h3 class="font-bold text-slate-800 mb-4">Visão Geral por Status Acadêmico</h3><div class="max-w-xs mx-auto"><div id="graficoStatus"></div></div></div>
+    <div class="bg-white p-6 rounded-lg shadow-sm border"><h3 class="font-bold text-slate-800 mb-4">Evasão por Curso</h3><div id="graficoEvasaoCurso"></div></div>
+    <div class="bg-white p-6 rounded-lg shadow-sm border"><h3 class="font-bold text-slate-800 mb-4">Evasão por Coorte (Ano de Ingresso)</h3><div id="graficoEvasaoCoorte"></div></div>
 </div>
 {% endblock %}
 

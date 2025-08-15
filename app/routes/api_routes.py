@@ -1,22 +1,22 @@
 from flask import Blueprint, jsonify, request
-from sqlalchemy import func
+from sqlalchemy import func, extract
 from .. import db
 from ..models import Aluno, Turma, Curso
 
 api_bp = Blueprint('api_bp', __name__, url_prefix='/api')
 
+
 @api_bp.route('/opcoes_filtro')
 def api_opcoes_filtro():
     try:
-        # Buscando opções para os filtros
         cursos_db = db.session.query(Curso.nome).distinct().order_by(Curso.nome).all()
         periodos_db = db.session.query(Turma.periodo).distinct().order_by(Turma.periodo.desc()).all()
+        # CORREÇÃO: Usando a coluna 'sexo' do modelo Aluno
         sexos_db = db.session.query(Aluno.sexo).distinct().filter(Aluno.sexo.isnot(None)).all()
         escolas_db = db.session.query(Aluno.escola_origem).distinct().filter(Aluno.escola_origem.isnot(None)).all()
         ingressos_db = db.session.query(Aluno.forma_ingresso).distinct().filter(Aluno.forma_ingresso.isnot(None)).all()
         racas_db = db.session.query(Aluno.cor_raca).distinct().filter(Aluno.cor_raca.isnot(None)).all()
 
-        # Formatando as listas
         cursos = [item[0] for item in cursos_db]
         periodos = [item[0] for item in periodos_db]
         sexos = [item[0] for item in sexos_db]
@@ -24,9 +24,10 @@ def api_opcoes_filtro():
         ingressos = [item[0] for item in ingressos_db]
         racas = [item[0] for item in racas_db]
 
+        # CORREÇÃO: Padronizando a chave para 'sexos' para corresponder ao JavaScript
         return jsonify({
-            'cursos': cursos, 
-            'periodos': periodos, 
+            'cursos': cursos,
+            'periodos': periodos,
             'sexos': sexos,
             'escolas': escolas,
             'ingressos': ingressos,
@@ -35,6 +36,7 @@ def api_opcoes_filtro():
     except Exception as e:
         print(f"Erro em /api/opcoes_filtro: {e}")
         return jsonify(error=f"Erro ao buscar opções de filtro: {e}"), 500
+
 
 @api_bp.route('/dados_dashboard')
 def api_dados_dashboard():
@@ -59,19 +61,46 @@ def api_dados_dashboard():
 
         dados_filtrados_subquery = query_base.subquery()
 
-        # Cálculos para os gráficos (lógica inalterada, agora opera sobre os dados já filtrados)
-        dados_db_cursos = db.session.query(Curso.nome, func.count(dados_filtrados_subquery.c.id)).join(Turma, Curso.id == Turma.curso_id).join(dados_filtrados_subquery, Turma.id == dados_filtrados_subquery.c.turma_id).group_by(Curso.nome).all()
-        dados_db_status = db.session.query(dados_filtrados_subquery.c.status_academico, func.count(dados_filtrados_subquery.c.id)).group_by(dados_filtrados_subquery.c.status_academico).all()
-        dados_db_evasao_curso = db.session.query(Curso.nome, func.count(dados_filtrados_subquery.c.id)).join(Turma, Curso.id == Turma.curso_id).join(dados_filtrados_subquery, Turma.id == dados_filtrados_subquery.c.turma_id).filter(dados_filtrados_subquery.c.status_academico == 'Evadido').group_by(Curso.nome).all()
-        dados_db_evasao_ingresso = db.session.query(dados_filtrados_subquery.c.forma_ingresso, func.count(dados_filtrados_subquery.c.id)).filter(dados_filtrados_subquery.c.status_academico == 'Evadido').group_by(dados_filtrados_subquery.c.forma_ingresso).all()
+        # --- CÁLCULOS PARA OS GRÁFICOS (agora usando as colunas corretas) ---
+
+        dados_db_cursos = db.session.query(Curso.nome, func.count(dados_filtrados_subquery.c.id)).join(Turma,
+                                                                                                       Curso.id == Turma.curso_id).join(
+            dados_filtrados_subquery, Turma.id == dados_filtrados_subquery.c.turma_id).group_by(Curso.nome).all()
+        # CORREÇÃO: Usando a coluna 'status_academico'
+        dados_db_status = db.session.query(dados_filtrados_subquery.c.status_academico,
+                                           func.count(dados_filtrados_subquery.c.id)).group_by(
+            dados_filtrados_subquery.c.status_academico).all()
+        # CORREÇÃO: Usando a coluna 'status_academico'
+        dados_db_evasao_curso = db.session.query(Curso.nome, func.count(dados_filtrados_subquery.c.id)).join(Turma,
+                                                                                                             Curso.id == Turma.curso_id).join(
+            dados_filtrados_subquery, Turma.id == dados_filtrados_subquery.c.turma_id).filter(
+            dados_filtrados_subquery.c.status_academico == 'Evadido').group_by(Curso.nome).all()
+        # CORREÇÃO: Usando a coluna 'status_academico'
+        dados_db_evasao_ingresso = db.session.query(dados_filtrados_subquery.c.forma_ingresso,
+                                                    func.count(dados_filtrados_subquery.c.id)).filter(
+            dados_filtrados_subquery.c.status_academico == 'Evadido').group_by(
+            dados_filtrados_subquery.c.forma_ingresso).all()
+
+        # CORREÇÃO: Consulta para Evasão por Coorte mais robusta e usando a coluna correta
+        ano_ingresso = extract('year', dados_filtrados_subquery.c.data_ingresso).label('ano_ingresso')
+        dados_db_evasao_coorte = db.session.query(
+            ano_ingresso,
+            func.count(dados_filtrados_subquery.c.id)
+        ).filter(dados_filtrados_subquery.c.status_academico == 'Evadido') \
+            .group_by(ano_ingresso).order_by(ano_ingresso).all()
 
         resposta_json = {
             'cursos_chart': {'labels': [i[0] for i in dados_db_cursos], 'data': [i[1] for i in dados_db_cursos]},
             'status_chart': {'labels': [i[0] for i in dados_db_status], 'data': [i[1] for i in dados_db_status]},
-            'evasao_curso_chart': {'labels': [i[0] for i in dados_db_evasao_curso], 'data': [i[1] for i in dados_db_evasao_curso]},
-            'evasao_ingresso_chart': {'labels': [i[0] for i in dados_db_evasao_ingresso], 'data': [i[1] for i in dados_db_evasao_ingresso]}
+            'evasao_curso_chart': {'labels': [i[0] for i in dados_db_evasao_curso],
+                                   'data': [i[1] for i in dados_db_evasao_curso]},
+            'evasao_ingresso_chart': {'labels': [i[0] for i in dados_db_evasao_ingresso],
+                                      'data': [i[1] for i in dados_db_evasao_ingresso]},
+            'evasao_coorte_chart': {
+                'labels': [str(int(i[0])) if i[0] is not None else "N/A" for i in dados_db_evasao_coorte],
+                'data': [i[1] for i in dados_db_evasao_coorte]}
         }
-        
+
         return jsonify(resposta_json)
     except Exception as e:
         print(f"!!!!!! ERRO NA ROTA /dados_dashboard: {e}")
