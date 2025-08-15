@@ -43,24 +43,33 @@ def api_dados_dashboard():
     try:
         query_base = db.session.query(Aluno).join(Turma).join(Curso)
 
-        # Lendo todos os filtros possíveis da URL
-        if request.args.get('curso'):
-            query_base = query_base.filter(Curso.nome == request.args.get('curso'))
-        if request.args.get('periodo'):
-            query_base = query_base.filter(Turma.periodo == request.args.get('periodo'))
-        if request.args.get('sexo'):
-            query_base = query_base.filter(Aluno.sexo == request.args.get('sexo'))
-        if request.args.get('pcd'):
-            query_base = query_base.filter(Aluno.pcd == (request.args.get('pcd').lower() == 'true'))
-        if request.args.get('escola'):
-            query_base = query_base.filter(Aluno.escola_origem == request.args.get('escola'))
-        if request.args.get('ingresso'):
-            query_base = query_base.filter(Aluno.forma_ingresso == request.args.get('ingresso'))
-        if request.args.get('raca'):
-            query_base = query_base.filter(Aluno.cor_raca == request.args.get('raca'))
+        # Mapeamento de filtros: Aberto para extensão!
+        # Para adicionar um novo filtro, basta adicionar uma linha aqui.
+        filtros_mapeados = {
+            'curso': (Curso.nome, 'eq'),
+            'periodo': (Turma.periodo, 'eq'),
+            'sexo': (Aluno.sexo, 'eq'),
+            'pcd': (Aluno.pcd, 'bool'),
+            'escola': (Aluno.escola_origem, 'eq'),
+            'ingresso': (Aluno.forma_ingresso, 'eq'),
+            'raca': (Aluno.cor_raca, 'eq'),
+        }
 
+        # Lógica de filtro fechada para modificação!
+        # Este loop funciona para qualquer filtro adicionado no mapeamento acima.
+        for nome_filtro, (campo_modelo, tipo_operacao) in filtros_mapeados.items():
+            valor = request.args.get(nome_filtro)
+            if valor: # Aplica o filtro se o valor não for nulo/vazio
+                if tipo_operacao == 'bool':
+                    query_base = query_base.filter(campo_modelo == (valor.lower() == 'true'))
+                elif tipo_operacao == 'eq':
+                    query_base = query_base.filter(campo_modelo == valor)
+                # No futuro, você pode adicionar outros tipos de operação, como 'like', 'gt', etc.
+
+        # --- O RESTO DA FUNÇÃO CONTINUA EXATAMENTE IGUAL ---
         dados_filtrados_subquery = query_base.subquery()
 
+        # ... (todo o resto do seu código de agregação e retorno do JSON)
         # --- CÁLCULOS PARA OS GRÁFICOS (agora usando as colunas corretas) ---
 
         dados_db_cursos = db.session.query(Curso.nome, func.count(dados_filtrados_subquery.c.id)).join(Turma,
@@ -102,6 +111,7 @@ def api_dados_dashboard():
         }
 
         return jsonify(resposta_json)
+
     except Exception as e:
         print(f"!!!!!! ERRO NA ROTA /dados_dashboard: {e}")
         return jsonify(error="Erro interno ao buscar dados do dashboard"), 500
