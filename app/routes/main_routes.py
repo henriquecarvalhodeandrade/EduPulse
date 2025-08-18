@@ -174,3 +174,25 @@ def editar_aluno(aluno_id):
     turmas = Turma.query.join(Curso).order_by(Curso.nome, Turma.periodo).all()
     # Passamos o objeto 'aluno' para o template
     return render_template('editar_aluno.html', aluno=aluno, turmas=turmas)
+
+
+@main_bp.route('/aluno/remover/<int:aluno_id>', methods=['POST'])
+def remover_aluno(aluno_id):
+    if 'logged_in' not in session:
+        return redirect(url_for('main_bp.login'))
+
+    try:
+        # Busca o aluno pelo ID ou retorna um erro 404 se não encontrar
+        aluno = Aluno.query.get_or_404(aluno_id)
+        
+        # Lógica de "Soft Delete": Altera o status em vez de deletar
+        aluno.status_academico = 'Inativo'
+        
+        db.session.commit()
+        flash('Aluno desativado com sucesso.', 'success')
+
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Ocorreu um erro ao desativar o aluno: {e}', 'danger')
+
+    return redirect(url_for('main_bp.listar_alunos'))
