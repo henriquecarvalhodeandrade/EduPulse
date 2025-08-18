@@ -40,3 +40,8 @@ canvas:hover { cursor: pointer; }
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
 }
+
+/* Adicione esta regra para evitar o "flash" no carregamento da página */
+body.preload * {
+    transition: none !important;
+}

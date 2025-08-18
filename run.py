@@ -1,7 +1,7 @@
 from dotenv import load_dotenv
 
 # Carrega as variáveis do arquivo .flaskenv para o ambiente
-load_dotenv()
+# load_dotenv()
 
 from app import create_app, db
 from app.models import Aluno, Curso, Turma, Campus

@@ -1,0 +1,18 @@
+# Arquivos de ambiente com senhas e chaves
+.flaskenv
+.env
+
+# Pasta do ambiente virtual do Python
+.venv/
+venv/
+
+# Arquivos de cache do Python
+__pycache__/
+*.pyc
+
+# Pasta de migrações do banco de dados (se você não quiser versioná-la)
+migrations/
+
+# Arquivos de banco de dados SQLite (se você usar para testes)
+*.sqlite3
+instance/

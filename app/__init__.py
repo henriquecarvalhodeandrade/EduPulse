@@ -1,32 +1,36 @@
+# app/__init__.py
+
+import os
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
-import os
 
-# 1. As extensões são criadas aqui, mas ainda não estão ligadas a nenhuma aplicação.
+# As extensões são criadas fora da factory
 db = SQLAlchemy()
 migrate = Migrate()
 
-
 def create_app():
+    """
+    Cria e configura a instância da aplicação Flask (App Factory Pattern).
+    """
     app = Flask(__name__)
-    app.secret_key = 'uma-chave-secreta-muito-forte-e-dificil-de-adivinhar'
 
-    # Configuração do banco de dados a partir do arquivo .flaskenv
-    app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:#henR901.@localhost:5432/csp_dashboard'
+    # Configuração direta para debugging (vamos resolver o .flaskenv depois)
+    app.config['SECRET_KEY'] = 'uma-chave-secreta-muito-forte-e-dificil-de-adivinhar'
+    app.config['SQLALCHEMY_DATABASE_URI'] = "postgresql://postgres:#henR901.@localhost:5432/csp_dashboard"
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-    # 2. As extensões são conectadas à aplicação
+    # Inicializa as extensões com a aplicação
     db.init_app(app)
     migrate.init_app(app, db)
 
+    # O with app.app_context() é importante para garantir que a app está disponível
     with app.app_context():
-        # 3. Os modelos são importados DEPOIS que 'db' já foi inicializado
-        from . import models
-
-        # 4. As rotas (Blueprints) são registradas
-        from .routes import main_routes, api_routes
-        app.register_blueprint(main_routes.main_bp)
-        app.register_blueprint(api_routes.api_bp)
+        # Importamos as rotas AQUI, depois de tudo estar configurado.
+        from .routes.main_routes import main_bp
+        from .routes.api_routes import api_bp
+        
+        app.register_blueprint(main_bp)
+        app.register_blueprint(api_bp)
 
     return app
