@@ -2,6 +2,8 @@ from flask import Blueprint, jsonify, request
 from sqlalchemy import func, extract
 from .. import db
 from ..models import Aluno, Turma, Curso
+import time
+from flask import Blueprint, jsonify, request
 
 api_bp = Blueprint('api_bp', __name__, url_prefix='/api')
 
@@ -41,6 +43,7 @@ def api_opcoes_filtro():
 @api_bp.route('/dados_dashboard')
 def api_dados_dashboard():
     try:
+        time.sleep(2)
         query_base = db.session.query(Aluno).join(Turma).join(Curso)
 
         # Mapeamento de filtros: Aberto para extensão!
@@ -97,17 +100,47 @@ def api_dados_dashboard():
             func.count(dados_filtrados_subquery.c.id)
         ).filter(dados_filtrados_subquery.c.status_academico == 'Evadido') \
             .group_by(ano_ingresso).order_by(ano_ingresso).all()
+        
+            # Adicione este bloco antes do 'resposta_json'
 
+        # --- CÁLCULO PARA O NOVO GRÁFICO: STATUS POR FORMA DE INGRESSO ---
+        dados_db_ingresso_status = db.session.query(
+            dados_filtrados_subquery.c.forma_ingresso,
+            dados_filtrados_subquery.c.status_academico,
+            func.count(dados_filtrados_subquery.c.id)
+        ).filter(dados_filtrados_subquery.c.forma_ingresso.isnot(None)) \
+        .group_by(dados_filtrados_subquery.c.forma_ingresso, dados_filtrados_subquery.c.status_academico).all()
+
+        # Transformação dos dados para o formato do Plotly (barras agrupadas)
+        labels_ingresso = sorted(list(set([i[0] for i in dados_db_ingresso_status])))
+        series_status = sorted(list(set([i[1] for i in dados_db_ingresso_status])))
+
+        dados_grafico_ingresso_status = {
+            'labels': labels_ingresso,
+            'series': []
+        }
+
+        for status in series_status:
+            data_points = []
+            for ingresso in labels_ingresso:
+                # Encontra o valor correspondente ou usa 0 se não existir
+                valor = next((item[2] for item in dados_db_ingresso_status if item[0] == ingresso and item[1] == status), 0)
+                data_points.append(valor)
+            dados_grafico_ingresso_status['series'].append({'name': status, 'data': data_points})
+
+        # Modifique o resposta_json para incluir o novo gráfico
         resposta_json = {
             'cursos_chart': {'labels': [i[0] for i in dados_db_cursos], 'data': [i[1] for i in dados_db_cursos]},
             'status_chart': {'labels': [i[0] for i in dados_db_status], 'data': [i[1] for i in dados_db_status]},
             'evasao_curso_chart': {'labels': [i[0] for i in dados_db_evasao_curso],
-                                   'data': [i[1] for i in dados_db_evasao_curso]},
+                                'data': [i[1] for i in dados_db_evasao_curso]},
             'evasao_ingresso_chart': {'labels': [i[0] for i in dados_db_evasao_ingresso],
-                                      'data': [i[1] for i in dados_db_evasao_ingresso]},
+                                    'data': [i[1] for i in dados_db_evasao_ingresso]},
             'evasao_coorte_chart': {
                 'labels': [str(int(i[0])) if i[0] is not None else "N/A" for i in dados_db_evasao_coorte],
-                'data': [i[1] for i in dados_db_evasao_coorte]}
+                'data': [i[1] for i in dados_db_evasao_coorte]},
+            # ADICIONE A LINHA ABAIXO
+            'ingresso_status_chart': dados_grafico_ingresso_status
         }
 
         return jsonify(resposta_json)

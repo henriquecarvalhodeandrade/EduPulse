@@ -18,11 +18,21 @@
     </div>
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6 relative">
+
+    <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="spinner"></div>
+    </div>
+
     <div class="bg-white p-6 rounded-lg shadow-sm border"><h3 class="font-bold text-slate-800 mb-4">Total de Alunos por Curso</h3><div id="graficoCursos"></div></div>
     <div class="bg-white p-6 rounded-lg shadow-sm border"><h3 class="font-bold text-slate-800 mb-4">Visão Geral por Status Acadêmico</h3><div class="max-w-xs mx-auto"><div id="graficoStatus"></div></div></div>
     <div class="bg-white p-6 rounded-lg shadow-sm border"><h3 class="font-bold text-slate-800 mb-4">Evasão por Curso</h3><div id="graficoEvasaoCurso"></div></div>
     <div class="bg-white p-6 rounded-lg shadow-sm border"><h3 class="font-bold text-slate-800 mb-4">Evasão por Coorte (Ano de Ingresso)</h3><div id="graficoEvasaoCoorte"></div></div>
+    
+    <div class="bg-white p-6 rounded-lg shadow-sm border lg:col-span-2">
+        <h3 class="font-bold text-slate-800 mb-4">Análise de Status por Forma de Ingresso</h3>
+        <div id="graficoIngressoStatus"></div>
+    </div>
 </div>
 {% endblock %}
 

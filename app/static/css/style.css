@@ -1,3 +1,42 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap');
 body { font-family: 'Inter', sans-serif; }
 canvas:hover { cursor: pointer; }
+
+/* --- ESTILOS PARA O INDICADOR DE CARREGAMENTO (SPINNER) ÚNICO --- */
+
+/* Camada de fundo para o loading */
+.loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(255, 255, 255, 0.75);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+    transition: opacity 0.3s;
+    border-radius: 0.5rem;
+}
+
+/* O spinner (círculo que gira) */
+.spinner {
+    border: 5px solid #f3f3f3;
+    border-top: 5px solid #2C3E50;
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    animation: spin 1s linear infinite;
+}
+
+/* Classe para esconder/mostrar o elemento */
+.hidden {
+    display: none;
+}
+
+/* Animação de rotação */
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}

@@ -1,12 +1,14 @@
 import { renderPlotlyChart } from './services/chartService.js';
 
-// Não precisamos mais das variáveis globais dos gráficos (chartCursos, etc.)
+// MUDANÇA 1: Referência para o elemento do loading
+const loadingOverlay = document.getElementById('loading-overlay');
 
 function updateDashboard(filters = {}) {
     const params = new URLSearchParams(filters);
     const url = `/api/dados_dashboard?${params.toString()}`;
 
-    // Opcional: Adicionar um indicador de loading aqui
+    // MUDANÇA: Voltamos a controlar a classe de um único elemento
+    loadingOverlay.classList.remove('hidden');
 
     fetch(url)
         .then(response => {
@@ -17,14 +19,19 @@ function updateDashboard(filters = {}) {
             renderGraficoCursos(dados.cursos_chart);
             renderGraficoStatus(dados.status_chart);
             renderGraficoEvasaoCurso(dados.evasao_curso_chart);
-            // Gráfico de ingresso não foi incluído no seu HTML, mas a função está aqui se precisar
-            // renderGraficoEvasaoIngresso(dados.evasao_ingresso_chart);
             renderGraficoEvasaoCoorte(dados.evasao_coorte_chart);
+            renderGraficoIngressoStatus(dados.ingresso_status_chart);
         })
-        .catch(error => console.error("Erro ao buscar dados do dashboard:", error));
+        .catch(error => {
+            console.error("Erro ao buscar dados do dashboard:", error);
+        })
+        .finally(() => {
+            // MUDANÇA: Voltamos a controlar a classe de um único elemento
+            loadingOverlay.classList.add('hidden');
+        });
 }
 
-// --- Funções de renderização de gráficos CONVERTIDAS para Plotly ---
+// --- Funções de renderização de gráficos ---
 
 function renderGraficoCursos(dados) {
     const data = [{
@@ -33,51 +40,44 @@ function renderGraficoCursos(dados) {
         type: 'bar',
         marker: { color: 'rgba(30, 64, 175, 0.8)' }
     }];
-
     const layout = {
         title: 'Total de Alunos por Curso',
         xaxis: { title: 'Curso' },
         yaxis: { title: 'Nº de Alunos' },
-        margin: { l: 50, r: 20, b: 100, t: 40 } // Ajuste de margens para caber os labels
+        margin: { l: 50, r: 20, b: 100, t: 40 }
     };
-
     renderPlotlyChart('graficoCursos', data, layout);
 }
 
 function renderGraficoStatus(dados) {
     const data = [{
         labels: dados.labels || [],
-        values: dados.data || [], // Plotly usa 'values' em vez de 'data'
+        values: dados.data || [],
         type: 'pie',
         marker: { colors: ['rgba(5, 150, 105, 0.9)', 'rgba(219, 39, 119, 0.9)', 'rgba(245, 158, 11, 0.9)', 'rgba(79, 70, 229, 0.9)'] }
     }];
-
     const layout = {
         title: 'Visão Geral por Status',
         showlegend: true,
-        height: 300, // Ajustar altura para o espaço disponível
+        height: 300,
         margin: { l: 20, r: 20, b: 20, t: 40 }
     };
-
     renderPlotlyChart('graficoStatus', data, layout);
 }
 
 function renderGraficoEvasaoCurso(dados) {
-    // Para barras horizontais no Plotly, trocamos x e y e definimos a orientação
     const data = [{
         x: dados.data || [],
         y: dados.labels || [],
         type: 'bar',
-        orientation: 'h', // Define o gráfico como horizontal
+        orientation: 'h',
         marker: { color: 'rgba(220, 38, 38, 0.7)' }
     }];
-
     const layout = {
         title: 'Evasão por Curso',
         xaxis: { title: 'Nº de Alunos Evadidos' },
-        margin: { l: 200, r: 20, b: 50, t: 40 } // Aumentar margem esquerda para os nomes dos cursos
+        margin: { l: 200, r: 20, b: 50, t: 40 }
     };
-
     renderPlotlyChart('graficoEvasaoCurso', data, layout);
 }
 
@@ -85,24 +85,36 @@ function renderGraficoEvasaoCoorte(dados) {
     const data = [{
         x: dados.labels || [],
         y: dados.data || [],
-        type: 'scatter', // Gráfico de linha no Plotly é um tipo de 'scatter'
+        type: 'scatter',
         mode: 'lines+markers',
-        fill: 'tozeroy', // Preenche a área abaixo da linha
+        fill: 'tozeroy',
         line: { color: 'rgba(79, 70, 229, 0.8)' },
         fillcolor: 'rgba(79, 70, 229, 0.1)'
     }];
-
     const layout = {
         title: 'Evasão por Coorte (Ano de Ingresso)',
         xaxis: { title: 'Ano de Ingresso' },
         yaxis: { title: 'Nº de Alunos Evadidos' }
     };
-
     renderPlotlyChart('graficoEvasaoCoorte', data, layout);
 }
 
-// A função popularFiltros e os EventListeners permanecem EXATAMENTE IGUAIS.
-// Copie e cole a partir daqui sem alterações.
+function renderGraficoIngressoStatus(dados) {
+    const data = dados.series.map(serie => ({
+        x: dados.labels,
+        y: serie.data,
+        name: serie.name,
+        type: 'bar'
+    }));
+    const layout = {
+        title: 'Status Acadêmico por Forma de Ingresso',
+        barmode: 'group',
+        xaxis: { title: 'Forma de Ingresso' },
+        yaxis: { title: 'Nº de Alunos' }
+    };
+    renderPlotlyChart('graficoIngressoStatus', data, layout);
+}
+
 function popularFiltros() {
     fetch('/api/opcoes_filtro')
         .then(response => response.json())
@@ -144,7 +156,9 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         Object.keys(filtrosAtivos).forEach(key => {
-            if (!filtrosAtivos[key]) { delete filtrosAtivos[key]; }
+            if (!filtrosAtivos[key] || filtrosAtivos[key] === "") {
+                delete filtrosAtivos[key];
+            }
         });
 
         updateDashboard(filtrosAtivos);
