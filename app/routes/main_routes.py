@@ -134,3 +134,43 @@ def adicionar_aluno():
     # Busca todas as turmas para popular o menu dropdown no formulário
     turmas = Turma.query.join(Curso).order_by(Curso.nome, Turma.periodo).all()
     return render_template('adicionar_aluno.html', turmas=turmas)
+
+# NOVA ROTA PARA EDITAR ALUNO
+@main_bp.route('/aluno/editar/<int:aluno_id>', methods=['GET', 'POST'])
+def editar_aluno(aluno_id):
+    if 'logged_in' not in session:
+        return redirect(url_for('main_bp.login'))
+
+    # Busca o aluno no banco de dados pelo ID fornecido na URL
+    aluno = Aluno.query.get_or_404(aluno_id)
+    
+    # Se o método for POST, o formulário de edição foi enviado
+    if request.method == 'POST':
+        try:
+            # Atualiza os campos do aluno com os dados do formulário
+            aluno.matricula_id = request.form.get('matricula_id')
+            aluno.nome_completo = request.form.get('nome_completo')
+            aluno.turma_id = int(request.form.get('turma_id'))
+            aluno.cpf = request.form.get('cpf')
+            aluno.data_ingresso = datetime.strptime(request.form.get('data_ingresso'), '%Y-%m-%d').date() if request.form.get('data_ingresso') else None
+            aluno.data_nascimento = datetime.strptime(request.form.get('data_nascimento'), '%Y-%m-%d').date() if request.form.get('data_nascimento') else None
+            aluno.sexo = request.form.get('sexo')
+            aluno.cor_raca = request.form.get('cor_raca')
+            aluno.pcd = 'pcd' in request.form
+            aluno.escola_origem = request.form.get('escola_origem')
+            aluno.forma_ingresso = request.form.get('forma_ingresso')
+            aluno.status_academico = request.form.get('status_academico')
+            
+            db.session.commit()
+            flash('Aluno atualizado com sucesso!', 'success')
+            return redirect(url_for('main_bp.listar_alunos'))
+
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Ocorreu um erro ao atualizar o aluno: {e}', 'danger')
+            return redirect(url_for('main_bp.editar_aluno', aluno_id=aluno_id))
+
+    # Se o método for GET, exibe o formulário preenchido com os dados do aluno
+    turmas = Turma.query.join(Curso).order_by(Curso.nome, Turma.periodo).all()
+    # Passamos o objeto 'aluno' para o template
+    return render_template('editar_aluno.html', aluno=aluno, turmas=turmas)

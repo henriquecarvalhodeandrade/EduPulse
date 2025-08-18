@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Aluno{% endblock %}
+
+{% block header_title %}Editar Aluno: {{ aluno.nome_completo }}{% endblock %}
+
+{% block content %}
+<div class="bg-white p-6 rounded-lg shadow-sm border">
+    <div class="max-w-4xl mx-auto">
+        <form action="{{ url_for('main_bp.editar_aluno', aluno_id=aluno.id) }}" method="POST" class="space-y-6">
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="matricula_id" class="block text-sm font-medium text-slate-700">Matrícula*</label>
+                    <input type="text" name="matricula_id" id="matricula_id" value="{{ aluno.matricula_id or '' }}" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                </div>
+                <div>
+                    <label for="nome_completo" class="block text-sm font-medium text-slate-700">Nome Completo*</label>
+                    <input type="text" name="nome_completo" id="nome_completo" value="{{ aluno.nome_completo or '' }}" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="turma_id" class="block text-sm font-medium text-slate-700">Turma*</label>
+                    <select id="turma_id" name="turma_id" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        {% for turma in turmas %}
+                        <option value="{{ turma.id }}" {% if aluno.turma_id == turma.id %}selected{% endif %}>
+                            {{ turma.curso.nome }} - {{ turma.periodo }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="cpf" class="block text-sm font-medium text-slate-700">CPF</label>
+                    <input type="text" name="cpf" id="cpf" value="{{ aluno.cpf or '' }}" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="data_ingresso" class="block text-sm font-medium text-slate-700">Data de Ingresso</label>
+                    <input type="date" name="data_ingresso" id="data_ingresso" value="{{ aluno.data_ingresso or '' }}" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                </div>
+                <div>
+                    <label for="data_nascimento" class="block text-sm font-medium text-slate-700">Data de Nascimento</label>
+                    <input type="date" name="data_nascimento" id="data_nascimento" value="{{ aluno.data_nascimento or '' }}" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                 <div>
+                    <label for="sexo" class="block text-sm font-medium text-slate-700">Sexo</label>
+                    <select id="sexo" name="sexo" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="Masculino" {% if aluno.sexo == 'Masculino' %}selected{% endif %}>Masculino</option>
+                        <option value="Feminino" {% if aluno.sexo == 'Feminino' %}selected{% endif %}>Feminino</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="cor_raca" class="block text-sm font-medium text-slate-700">Cor/Raça</label>
+                    <select id="cor_raca" name="cor_raca" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="Branca" {% if aluno.cor_raca == 'Branca' %}selected{% endif %}>Branca</option>
+                        <option value="Parda" {% if aluno.cor_raca == 'Parda' %}selected{% endif %}>Parda</option>
+                        <option value="Preta" {% if aluno.cor_raca == 'Preta' %}selected{% endif %}>Preta</option>
+                        <option value="Indígena" {% if aluno.cor_raca == 'Indígena' %}selected{% endif %}>Indígena</option>
+                        <option value="Amarela" {% if aluno.cor_raca == 'Amarela' %}selected{% endif %}>Amarela</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                    <label for="escola_origem" class="block text-sm font-medium text-slate-700">Escola de Origem</label>
+                     <select id="escola_origem" name="escola_origem" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="Pública" {% if aluno.escola_origem == 'Pública' %}selected{% endif %}>Pública</option>
+                        <option value="Particular" {% if aluno.escola_origem == 'Particular' %}selected{% endif %}>Particular</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="forma_ingresso" class="block text-sm font-medium text-slate-700">Forma de Ingresso</label>
+                     <select id="forma_ingresso" name="forma_ingresso" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="Vestibular" {% if aluno.forma_ingresso == 'Vestibular' %}selected{% endif %}>Vestibular</option>
+                        <option value="ENEM/SISU" {% if aluno.forma_ingresso == 'ENEM/SISU' %}selected{% endif %}>ENEM/SISU</option>
+                        <option value="Transferência" {% if aluno.forma_ingresso == 'Transferência' %}selected{% endif %}>Transferência</option>
+                    </select>
+                </div>
+                 <div>
+                    <label for="status_academico" class="block text-sm font-medium text-slate-700">Status Acadêmico</label>
+                     <select id="status_academico" name="status_academico" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="Ativo" {% if aluno.status_academico == 'Ativo' %}selected{% endif %}>Ativo</option>
+                        <option value="Trancado" {% if aluno.status_academico == 'Trancado' %}selected{% endif %}>Trancado</option>
+                        <option value="Evadido" {% if aluno.status_academico == 'Evadido' %}selected{% endif %}>Evadido</option>
+                         <option value="Formado" {% if aluno.status_academico == 'Formado' %}selected{% endif %}>Formado</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="flex items-start">
+                <div class="flex items-center h-5">
+                    <input id="pcd" name="pcd" type="checkbox" {% if aluno.pcd %}checked{% endif %} class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded">
+                </div>
+                <div class="ml-3 text-sm">
+                    <label for="pcd" class="font-medium text-gray-700">Aluno é Pessoa com Deficiência (PCD)</label>
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-4 pt-4">
+                <a href="{{ url_for('main_bp.listar_alunos') }}" class="bg-slate-200 text-slate-800 px-6 py-2 rounded-md hover:bg-slate-300">
+                    Cancelar
+                </a>
+                <button type="submit" class="bg-blue-800 text-white px-6 py-2 rounded-md hover:bg-blue-900">
+                    Salvar Alterações
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
