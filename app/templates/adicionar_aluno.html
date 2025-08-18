@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Adicionar Novo Aluno{% endblock %}
+
+{% block header_title %}Adicionar Novo Aluno{% endblock %}
+
+{% block content %}
+<div class="bg-white p-6 rounded-lg shadow-sm border">
+    <div class="max-w-4xl mx-auto">
+        <form action="{{ url_for('main_bp.adicionar_aluno') }}" method="POST" class="space-y-6">
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="matricula_id" class="block text-sm font-medium text-slate-700">Matrícula*</label>
+                    <input type="text" name="matricula_id" id="matricula_id" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                </div>
+                <div>
+                    <label for="nome_completo" class="block text-sm font-medium text-slate-700">Nome Completo*</label>
+                    <input type="text" name="nome_completo" id="nome_completo" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="turma_id" class="block text-sm font-medium text-slate-700">Turma*</label>
+                    <select id="turma_id" name="turma_id" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="" disabled selected>Selecione uma turma</option>
+                        {% for turma in turmas %}
+                        <option value="{{ turma.id }}">{{ turma.curso.nome }} - {{ turma.periodo }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="cpf" class="block text-sm font-medium text-slate-700">CPF</label>
+                    <input type="text" name="cpf" id="cpf" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="data_ingresso" class="block text-sm font-medium text-slate-700">Data de Ingresso</label>
+                    <input type="date" name="data_ingresso" id="data_ingresso" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                </div>
+                <div>
+                    <label for="data_nascimento" class="block text-sm font-medium text-slate-700">Data de Nascimento</label>
+                    <input type="date" name="data_nascimento" id="data_nascimento" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                 <div>
+                    <label for="sexo" class="block text-sm font-medium text-slate-700">Sexo</label>
+                    <select id="sexo" name="sexo" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="">Não informado</option>
+                        <option value="Masculino">Masculino</option>
+                        <option value="Feminino">Feminino</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="cor_raca" class="block text-sm font-medium text-slate-700">Cor/Raça</label>
+                    <select id="cor_raca" name="cor_raca" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="">Não informado</option>
+                        <option value="Branca">Branca</option>
+                        <option value="Parda">Parda</option>
+                        <option value="Preta">Preta</option>
+                        <option value="Indígena">Indígena</option>
+                        <option value="Amarela">Amarela</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                    <label for="escola_origem" class="block text-sm font-medium text-slate-700">Escola de Origem</label>
+                     <select id="escola_origem" name="escola_origem" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="">Não informado</option>
+                        <option value="Pública">Pública</option>
+                        <option value="Particular">Particular</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="forma_ingresso" class="block text-sm font-medium text-slate-700">Forma de Ingresso</label>
+                     <select id="forma_ingresso" name="forma_ingresso" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="">Não informado</option>
+                        <option value="Vestibular">Vestibular</option>
+                        <option value="ENEM/SISU">ENEM/SISU</option>
+                        <option value="Transferência">Transferência</option>
+                    </select>
+                </div>
+                 <div>
+                    <label for="status_academico" class="block text-sm font-medium text-slate-700">Status Acadêmico</label>
+                     <select id="status_academico" name="status_academico" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="Ativo">Ativo</option>
+                        <option value="Trancado">Trancado</option>
+                        <option value="Evadido">Evadido</option>
+                         <option value="Formado">Formado</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="flex items-start">
+                <div class="flex items-center h-5">
+                    <input id="pcd" name="pcd" type="checkbox" class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded">
+                </div>
+                <div class="ml-3 text-sm">
+                    <label for="pcd" class="font-medium text-gray-700">Aluno é Pessoa com Deficiência (PCD)</label>
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-4 pt-4">
+                <a href="{{ url_for('main_bp.listar_alunos') }}" class="bg-slate-200 text-slate-800 px-6 py-2 rounded-md hover:bg-slate-300">
+                    Cancelar
+                </a>
+                <button type="submit" class="bg-blue-800 text-white px-6 py-2 rounded-md hover:bg-blue-900">
+                    Salvar Aluno
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
