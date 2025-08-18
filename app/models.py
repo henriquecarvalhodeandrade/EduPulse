@@ -1,3 +1,5 @@
+# app/models.py
+
 from . import db
 from datetime import date
 
@@ -7,6 +9,10 @@ class Campus(db.Model):
     nome = db.Column(db.String(150), unique=True, nullable=False)
     cidade = db.Column(db.String(150))
     cursos = db.relationship('Curso', backref='campus', lazy=True)
+
+    # SUGESTÃO: Adicionar __repr__ para facilitar a depuração
+    def __repr__(self):
+        return f'<Campus {self.nome}>'
 
 class Curso(db.Model):
     __tablename__ = 'cursos'
@@ -18,6 +24,10 @@ class Curso(db.Model):
     campus_id = db.Column(db.Integer, db.ForeignKey('campus.id'), nullable=False)
     turmas = db.relationship('Turma', backref='curso', lazy=True, cascade="all, delete-orphan")
 
+    # SUGESTÃO: Adicionar __repr__
+    def __repr__(self):
+        return f'<Curso {self.codigo_curso} - {self.nome}>'
+
 class Turma(db.Model):
     __tablename__ = 'turmas'
     id = db.Column(db.Integer, primary_key=True)
@@ -25,6 +35,11 @@ class Turma(db.Model):
     vagas_ofertadas = db.Column(db.Integer)
     curso_id = db.Column(db.Integer, db.ForeignKey('cursos.id'), nullable=False)
     alunos = db.relationship('Aluno', backref='turma', lazy=True, cascade="all, delete-orphan")
+
+    # SUGESTÃO: Adicionar __repr__
+    def __repr__(self):
+        # Acessa o nome do curso através do backref para uma representação mais rica
+        return f'<Turma {self.curso.codigo_curso} - Período: {self.periodo}>'
 
 class Aluno(db.Model):
     __tablename__ = 'alunos'
@@ -47,3 +62,12 @@ class Aluno(db.Model):
     status_periodo = db.Column(db.String(50))
     frequencia_periodo = db.Column(db.Float)
     turma_id = db.Column(db.Integer, db.ForeignKey('turmas.id'), nullable=False)
+
+    # SUGESTÃO: Adicionar __repr__
+    def __repr__(self):
+        return f'<Aluno {self.matricula_id} - {self.nome_completo}>'
+
+    # SUGESTÃO: Adicionar um índice para a chave estrangeira 'turma_id'
+    __table_args__ = (
+        db.Index('idx_aluno_turma_id', 'turma_id'),
+    )
