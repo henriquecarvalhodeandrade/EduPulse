@@ -1,13 +1,12 @@
 # app/routes/main_routes.py
 
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash
+from markupsafe import Markup
 import pandas as pd
-
-# Importa os modelos e o módulo de serviços. Não importamos 'db' diretamente aqui.
+from .. import db
 from ..models import Aluno, Turma, Curso
 from . import services
 
-# A criação do Blueprint deve vir DEPOIS dos imports essenciais.
 main_bp = Blueprint('main_bp', __name__)
 
 # --- Rotas de Autenticação e Páginas Estáticas ---
@@ -47,7 +46,17 @@ def listar_alunos():
     if 'logged_in' not in session:
         return redirect(url_for('main_bp.login'))
     
-    lista_de_alunos = Aluno.query.order_by(Aluno.nome_completo).all()
+    # MUDANÇA: Verifica se um parâmetro de ordenação foi passado na URL
+    ordenacao = request.args.get('ordenacao', 'nome')
+
+    if ordenacao == 'recente':
+        # Ordena pelos alunos mais recentes primeiro (ID descendente)
+        query = Aluno.query.order_by(Aluno.id.desc())
+    else:
+        # Ordenação padrão por nome
+        query = Aluno.query.order_by(Aluno.nome_completo)
+    
+    lista_de_alunos = query.all()
     return render_template('alunos.html', alunos=lista_de_alunos)
 
 @main_bp.route('/aluno/adicionar', methods=['GET', 'POST'])
@@ -64,7 +73,6 @@ def adicionar_aluno():
                 flash('Aluno adicionado com sucesso!', 'success')
                 return redirect(url_for('main_bp.listar_alunos'))
         except Exception as e:
-            # O serviço já faz rollback, mas adicionamos aqui por segurança
             from .. import db
             db.session.rollback()
             flash(f'Ocorreu um erro ao adicionar o aluno: {e}', 'danger')
@@ -128,7 +136,14 @@ def importar_dados():
                 
                 adicionados, atualizados = services.processar_importacao_alunos(df)
                 
-                flash(f'Importação concluída! {adicionados} alunos adicionados e {atualizados} atualizados.', 'success')
+                # MUDANÇA: O link agora passa um parâmetro para ordenar pelos mais recentes
+                link_para_alunos = url_for('main_bp.listar_alunos', ordenacao='recente')
+                mensagem_html = f"""
+                    Importação concluída! {adicionados} alunos adicionados e {atualizados} atualizados. 
+                    <a href="{link_para_alunos}" class="font-bold underline hover:text-green-900">Clique aqui para ver a lista.</a>
+                """
+                flash(Markup(mensagem_html), 'success')
+
             except Exception as e:
                 flash(f'Ocorreu um erro ao processar o arquivo: {e}', 'danger')
             return redirect(url_for('main_bp.importar_dados'))

@@ -9,6 +9,7 @@
     <div class="max-w-4xl mx-auto">
         <form action="{{ url_for('main_bp.adicionar_aluno') }}" method="POST" class="space-y-6">
             
+            <!-- Linha 1: Matrícula e Nome Completo -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label for="matricula_id" class="block text-sm font-medium text-slate-700">Matrícula*</label>
@@ -20,13 +21,14 @@
                 </div>
             </div>
 
+            <!-- Linha 2: Turma e CPF -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label for="turma_id" class="block text-sm font-medium text-slate-700">Turma*</label>
                     <select id="turma_id" name="turma_id" required class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
                         <option value="" disabled selected>Selecione uma turma</option>
                         {% for turma in turmas %}
-                        <option value="{{ turma.id }}">{{ turma.curso.nome }} - {{ turma.periodo }}</option>
+                        <option value="{{ turma.id }}">{{ turma.curso.nome }} - {{ turma.periodo }} ({{ turma.turno }})</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -36,6 +38,7 @@
                 </div>
             </div>
 
+            <!-- Linha 3: Data de Ingresso e Nascimento -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label for="data_ingresso" class="block text-sm font-medium text-slate-700">Data de Ingresso</label>
@@ -46,7 +49,26 @@
                     <input type="date" name="data_nascimento" id="data_nascimento" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
                 </div>
             </div>
+            
+            <!-- MUDANÇA: Nova Linha: Data de Egresso e Estado Civil -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="data_egresso" class="block text-sm font-medium text-slate-700">Data de Egresso (Conclusão/Evasão)</label>
+                    <input type="date" name="data_egresso" id="data_egresso" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                </div>
+                <div>
+                    <label for="estado_civil" class="block text-sm font-medium text-slate-700">Estado Civil</label>
+                    <select id="estado_civil" name="estado_civil" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
+                        <option value="">Não informado</option>
+                        <option value="Solteiro(a)">Solteiro(a)</option>
+                        <option value="Casado(a)">Casado(a)</option>
+                        <option value="Divorciado(a)">Divorciado(a)</option>
+                        <option value="Viúvo(a)">Viúvo(a)</option>
+                    </select>
+                </div>
+            </div>
 
+            <!-- Linha 5: Sexo e Cor/Raça -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                  <div>
                     <label for="sexo" class="block text-sm font-medium text-slate-700">Sexo</label>
@@ -69,6 +91,7 @@
                 </div>
             </div>
             
+            <!-- Linha 6: Escola, Ingresso e Status -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
                     <label for="escola_origem" class="block text-sm font-medium text-slate-700">Escola de Origem</label>
@@ -98,15 +121,23 @@
                 </div>
             </div>
             
-            <div class="flex items-start">
-                <div class="flex items-center h-5">
-                    <input id="pcd" name="pcd" type="checkbox" class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded">
+            <!-- MUDANÇA: Nova Linha: IRA e PCD -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                <div>
+                    <label for="ira" class="block text-sm font-medium text-slate-700">IRA (Nota)</label>
+                    <input type="number" name="ira" id="ira" step="0.01" min="0" max="10" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
                 </div>
-                <div class="ml-3 text-sm">
-                    <label for="pcd" class="font-medium text-gray-700">Aluno é Pessoa com Deficiência (PCD)</label>
+                <div class="flex items-start pt-6">
+                    <div class="flex items-center h-5">
+                        <input id="pcd" name="pcd" type="checkbox" class="focus:ring-blue-500 h-4 w-4 text-blue-600 border-gray-300 rounded">
+                    </div>
+                    <div class="ml-3 text-sm">
+                        <label for="pcd" class="font-medium text-gray-700">Aluno é Pessoa com Deficiência (PCD)</label>
+                    </div>
                 </div>
             </div>
 
+            <!-- Botões de Ação -->
             <div class="flex justify-end space-x-4 pt-4">
                 <a href="{{ url_for('main_bp.listar_alunos') }}" class="bg-slate-200 text-slate-800 px-6 py-2 rounded-md hover:bg-slate-300">
                     Cancelar

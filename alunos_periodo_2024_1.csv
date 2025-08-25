@@ -1,0 +1,53 @@
+matricula_id,nome_completo,curso_codigo,turma_periodo,turno,status_academico,data_ingresso,data_egresso,data_nascimento,sexo,estado_civil,cor_raca,pcd,escola_origem,forma_ingresso,ira
+20240001,Enzo Melo Almeida,BIO01,2024.1,Integral,Evadido,2024-03-01,2024-10-13,2003-10-09,Masculino,Casado(a),Parda,True,Particular,Vestibular,8.1
+20240002,Davi Souza Melo,PSI01,2024.1,Noturno,Formado,2024-03-01,2024-11-15,2002-03-10,Masculino,Solteiro(a),Indígena,False,Particular,Vestibular,9.1
+20240003,Benjamin Lopes Costa,FIS01,2024.1,Matutino,Formado,2024-03-01,2025-04-20,2003-09-29,Masculino,Solteiro(a),Branca,False,Particular,Transferência,6.6
+20240004,Davi Ferreira Pereira,CC01,2024.1,Vespertino,Formado,2024-03-01,2026-02-10,2002-04-11,Masculino,Solteiro(a),Parda,True,Particular,Transferência,7.2
+20240005,João Ribeiro Oliveira,CC01,2024.1,Vespertino,Trancado,2024-03-01,,2003-12-24,Masculino,Solteiro(a),Amarela,False,Particular,Rematrícula,5.9
+20240006,Pedro Ferreira Nascimento,CC01,2024.1,Matutino,Formado,2024-03-01,2025-08-03,2003-09-13,Masculino,Casado(a),Indígena,False,Pública,Reingresso,4.7
+20240007,Manuela Cardoso Ribeiro,BIO01,2024.1,Integral,Trancado,2024-03-01,,2004-04-28,Feminino,Divorciado(a),Indígena,True,Pública,Reingresso,4.2
+20240008,Laura Pires Pereira,ADM01,2024.1,Noturno,Evadido,2024-03-01,2024-06-01,2004-05-24,Feminino,Solteiro(a),Branca,False,Pública,Reingresso,9.9
+20240009,Eloá Almeida Melo,ES01,2024.1,Noturno,Evadido,2024-03-01,2025-10-13,2002-05-16,Feminino,Divorciado(a),Preta,True,Particular,Reingresso,8.6
+20240010,Laura Barbosa Rodrigues,CC01,2024.1,Integral,Ativo,2024-03-01,,2004-02-08,Feminino,Solteiro(a),Indígena,True,Particular,Transferência,8.7
+20240011,Valentina Costa Gomes,FIS01,2024.1,Vespertino,Evadido,2024-03-01,2024-06-16,2004-11-19,Feminino,Divorciado(a),Parda,True,Particular,Vestibular,6.6
+20240012,Júlia Lima Carvalho,FIS01,2024.1,Noturno,Trancado,2024-03-01,,2002-03-21,Feminino,Casado(a),Indígena,False,Pública,Rematrícula,6.3
+20240013,Maria Eduarda Silva Carvalho,ARQ01,2024.1,Noturno,Formado,2024-03-01,2025-01-16,2003-05-26,Feminino,Divorciado(a),Indígena,True,Pública,ENEM/SISU,4.1
+20240014,Isabela Pires Pereira,ADM01,2024.1,Noturno,Trancado,2024-03-01,,2002-10-17,Feminino,Solteiro(a),Amarela,True,Particular,Vestibular,7.8
+20240015,Júlia Ribeiro Lopes,ARQ01,2024.1,Vespertino,Formado,2024-03-01,2025-02-22,2004-04-05,Feminino,Casado(a),Amarela,False,Particular,ENEM/SISU,5.4
+20240016,Laura Martins Carvalho,BIO01,2024.1,Vespertino,Trancado,2024-03-01,,2004-12-26,Feminino,Divorciado(a),Parda,False,Particular,Rematrícula,4.2
+20240017,Sophia Ferreira Pereira,ES01,2024.1,Vespertino,Ativo,2024-03-01,,2003-07-18,Feminino,Solteiro(a),Parda,False,Pública,Transferência,9.8
+20240018,Heitor Oliveira Ferreira,BIO01,2024.1,Matutino,Evadido,2024-03-01,2024-08-17,2002-08-09,Masculino,Divorciado(a),Amarela,False,Particular,Vestibular,6.0
+20240019,Helena Martins Ribeiro,BIO01,2024.1,Integral,Formado,2024-03-01,2026-10-13,2002-01-22,Feminino,Divorciado(a),Branca,True,Particular,Vestibular,5.6
+20240020,Lucas Barbosa Melo,MED01,2024.1,Integral,Trancado,2024-03-01,,2002-09-26,Masculino,Casado(a),Parda,False,Particular,Vestibular,5.6
+20240021,Valentina Oliveira Costa,BIO01,2024.1,Noturno,Ativo,2024-03-01,,2004-06-11,Feminino,Casado(a),Branca,True,Pública,ENEM/SISU,4.4
+20240022,Lívia Oliveira Almeida,DIR01,2024.1,Noturno,Trancado,2024-03-01,,2002-06-26,Feminino,Casado(a),Parda,True,Pública,Rematrícula,5.0
+20240023,Maria Eduarda Lopes Barbosa,BIO01,2024.1,Integral,Trancado,2024-03-01,,2003-10-22,Feminino,Divorciado(a),Preta,True,Particular,ENEM/SISU,5.4
+20240024,Sophia Ferreira Costa,EC01,2024.1,Matutino,Ativo,2024-03-01,,2003-11-08,Feminino,Divorciado(a),Indígena,True,Particular,Rematrícula,9.6
+20240025,Noah Pires Gomes,CC01,2024.1,Matutino,Evadido,2024-03-01,2024-08-04,2004-08-08,Masculino,Casado(a),Indígena,True,Pública,Transferência,9.8
+20240026,Heitor Pires Gomes,ARQ01,2024.1,Integral,Trancado,2024-03-01,,2004-09-17,Masculino,Casado(a),Branca,False,Pública,Rematrícula,9.2
+20240027,Miguel Costa Pereira,PSI01,2024.1,Noturno,Trancado,2024-03-01,,2003-01-28,Masculino,Casado(a),Amarela,False,Pública,Rematrícula,9.8
+20240028,Lívia Pires Oliveira,ADM01,2024.1,Vespertino,Evadido,2024-03-01,2026-05-02,2003-09-17,Feminino,Divorciado(a),Branca,True,Pública,Rematrícula,4.4
+20240029,Valentina Costa Oliveira,ARQ01,2024.1,Vespertino,Formado,2024-03-01,2026-11-27,2002-01-18,Feminino,Divorciado(a),Indígena,True,Pública,ENEM/SISU,5.5
+20240030,Enzo Ferreira Santos,ARQ01,2024.1,Matutino,Evadido,2024-03-01,2024-08-13,2002-10-27,Masculino,Solteiro(a),Preta,False,Particular,Transferência,9.7
+20240031,Lorenzo Silva Nascimento,ARQ01,2024.1,Noturno,Ativo,2024-03-01,,2003-12-18,Masculino,Casado(a),Amarela,False,Pública,Transferência,7.8
+20240032,Júlia Gomes Costa,DIR01,2024.1,Integral,Trancado,2024-03-01,,2002-04-25,Feminino,Divorciado(a),Branca,False,Pública,ENEM/SISU,7.4
+20240033,Benjamin Ferreira Nascimento,CC01,2024.1,Matutino,Evadido,2024-03-01,2024-10-28,2004-05-30,Masculino,Casado(a),Amarela,True,Pública,Transferência,6.3
+20240034,Maria Eduarda Pereira Rodrigues,CC01,2024.1,Matutino,Ativo,2024-03-01,,2004-08-02,Feminino,Solteiro(a),Preta,False,Particular,Reingresso,4.2
+20240035,Théo Santos Barbosa,PSI01,2024.1,Matutino,Evadido,2024-03-01,2026-05-18,2004-01-14,Masculino,Solteiro(a),Amarela,False,Pública,Rematrícula,6.7
+20240036,Eloá Almeida Martins,ADM01,2024.1,Matutino,Ativo,2024-03-01,,2002-04-24,Feminino,Casado(a),Indígena,False,Particular,ENEM/SISU,7.4
+20240037,Cecília Silva Melo,EC01,2024.1,Noturno,Formado,2024-03-01,2026-11-20,2002-09-20,Feminino,Solteiro(a),Indígena,False,Pública,Vestibular,7.9
+20240038,Laura Souza Lopes,FIS01,2024.1,Integral,Evadido,2024-03-01,2026-04-22,2002-10-19,Feminino,Solteiro(a),Parda,True,Pública,ENEM/SISU,9.8
+20240039,Manuela Lima Carvalho,DIR01,2024.1,Vespertino,Evadido,2024-03-01,2025-11-27,2004-11-28,Feminino,Divorciado(a),Parda,False,Pública,Vestibular,4.2
+20240040,Gabriel Rodrigues Gomes,EC01,2024.1,Vespertino,Evadido,2024-03-01,2025-07-30,2003-06-02,Masculino,Solteiro(a),Parda,False,Pública,Reingresso,4.8
+20240041,João Ribeiro Nascimento,ADM01,2024.1,Noturno,Evadido,2024-03-01,2025-07-25,2002-08-12,Masculino,Casado(a),Branca,False,Pública,Vestibular,7.1
+20240042,Davi Rodrigues Pires,CC01,2024.1,Noturno,Ativo,2024-03-01,,2003-10-26,Masculino,Solteiro(a),Preta,False,Particular,Transferência,6.7
+20240043,Helena Souza Lima,ES01,2024.1,Vespertino,Formado,2024-03-01,2026-02-12,2004-03-17,Feminino,Casado(a),Preta,True,Particular,ENEM/SISU,4.7
+20240044,Lorenzo Carvalho Martins,ES01,2024.1,Noturno,Evadido,2024-03-01,2025-02-28,2002-04-16,Masculino,Casado(a),Preta,False,Particular,Reingresso,8.2
+20240045,Lívia Ferreira Ribeiro,MED01,2024.1,Noturno,Trancado,2024-03-01,,2003-11-21,Feminino,Solteiro(a),Preta,False,Pública,Rematrícula,9.6
+20240046,João Lopes Costa,CC01,2024.1,Matutino,Formado,2024-03-01,2024-12-31,2004-11-04,Masculino,Casado(a),Branca,False,Pública,Rematrícula,4.5
+20240047,João Rodrigues Santos,EC01,2024.1,Vespertino,Trancado,2024-03-01,,2004-05-01,Masculino,Solteiro(a),Indígena,True,Particular,Vestibular,7.8
+20240048,Isabela Ferreira Pires,EC01,2024.1,Matutino,Formado,2024-03-01,2025-01-13,2002-01-17,Feminino,Casado(a),Parda,False,Particular,Transferência,6.8
+20240049,Davi Costa Cardoso,QUI01,2024.1,Vespertino,Evadido,2024-03-01,2026-02-04,2003-08-15,Masculino,Casado(a),Parda,True,Pública,Transferência,7.4
+20240050,Lívia Pires Ribeiro,ES01,2024.1,Matutino,Ativo,2024-03-01,,2002-08-30,Feminino,Divorciado(a),Preta,False,Pública,Reingresso,7.4
+20240051,Júlia Lima Oliveira,MED01,2024.1,Integral,Trancado,2024-03-01,,2003-06-02,Feminino,Casado(a),Amarela,False,Pública,Reingresso,7.1
+20240052,Isabela Lopes Gomes,ARQ01,2024.1,Integral,Evadido,2024-03-01,2025-07-07,2002-02-21,Feminino,Casado(a),Amarela,False,Particular,Reingresso,8.7

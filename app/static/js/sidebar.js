@@ -1,5 +1,5 @@
 /**
- * Inicializa a funcionalidade do menu lateral (sidebar) com estado persistente e redimensionamento de gráficos.
+ * Inicializa a funcionalidade do menu lateral (sidebar) com estado persistente e animações suaves.
  */
 function inicializarSidebar() {
     // --- Constantes e Elementos do DOM ---
@@ -10,15 +10,6 @@ function inicializarSidebar() {
     const mainContent = document.getElementById('main-content');
     const sidebarTexts = document.querySelectorAll('.sidebar-text');
     const sidebarLogoText = document.getElementById('sidebar-logo-text');
-
-    // MUDANÇA: Lista de todos os IDs dos gráficos do dashboard
-    const chartIDs = [
-        'graficoCursos',
-        'graficoStatus',
-        'graficoEvasaoCurso',
-        'graficoEvasaoCoorte',
-        'graficoIngressoStatus'
-    ];
 
     if (!botaoHamburger || !sidebar || !overlay || !mainContent || !sidebarLogoText) {
         console.error("Elementos da interface não encontrados para a sidebar.");
@@ -32,6 +23,8 @@ function inicializarSidebar() {
         sidebar.classList.remove('w-64');
         mainContent.classList.add('md:ml-20');
         mainContent.classList.remove('md:ml-64');
+        
+        // Esconde o texto completamente após a animação de fade-out
         sidebarTexts.forEach(text => text.classList.add('opacity-0', 'hidden'));
         sidebarLogoText.classList.add('opacity-0', 'hidden');
     }
@@ -41,8 +34,16 @@ function inicializarSidebar() {
         sidebar.classList.remove('w-20', 'is-mini');
         mainContent.classList.add('md:ml-64');
         mainContent.classList.remove('md:ml-20');
-        sidebarTexts.forEach(text => text.classList.remove('opacity-0', 'hidden'));
-        sidebarLogoText.classList.remove('opacity-0', 'hidden');
+
+        // Torna o texto visível no layout antes da animação de fade-in
+        sidebarTexts.forEach(text => text.classList.remove('hidden'));
+        sidebarLogoText.classList.remove('hidden');
+        
+        // Pequeno atraso para garantir que o browser aplica o 'display' antes da opacidade
+        setTimeout(() => {
+            sidebarTexts.forEach(text => text.classList.remove('opacity-0'));
+            sidebarLogoText.classList.remove('opacity-0');
+        }, 10);
     }
 
     function alternarSidebar() {
@@ -59,14 +60,12 @@ function inicializarSidebar() {
             sidebar.classList.toggle('-translate-x-full');
             overlay.classList.toggle('hidden');
         }
-
-        // MUDANÇA: Dispara o redimensionamento dos gráficos após a animação da sidebar
-        setTimeout(redimensionarGraficos, 350); // 350ms é um pouco mais que a duração da transição (300ms)
     }
 
     function carregarEstadoInicial() {
         const savedState = localStorage.getItem(SIDEBAR_STATE_KEY);
         const isDesktop = window.innerWidth >= 768;
+
         if (isDesktop && savedState === 'mini') {
             setMiniState();
         } else if (isDesktop) {
@@ -84,28 +83,21 @@ function inicializarSidebar() {
         }
     }
 
-    // MUDANÇA: Nova função para redimensionar todos os gráficos
-    function redimensionarGraficos() {
-        for (const chartId of chartIDs) {
-            const chartDiv = document.getElementById(chartId);
-            if (chartDiv && typeof Plotly !== 'undefined') {
-                Plotly.Plots.resize(chartDiv);
-            }
-        }
-    }
-
     // --- Inicialização e Eventos ---
 
     carregarEstadoInicial();
+
     botaoHamburger.addEventListener('click', (event) => {
         event.stopPropagation();
         reativarAnimacoes();
         alternarSidebar();
     });
+
     overlay.addEventListener('click', () => {
         reativarAnimacoes();
         alternarSidebar();
     });
+
     window.addEventListener('load', reativarAnimacoes);
 }
 

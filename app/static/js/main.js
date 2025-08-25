@@ -1,10 +1,10 @@
 import { getDashboardData, getFilterOptions } from './services/apiService.js';
 import { renderAllCharts } from './chartRenderer.js';
 
-// --- State and DOM Elements ---
+// --- Estado e Elementos do DOM ---
 const loadingOverlay = document.getElementById('loading-overlay');
-const filterElements = {
-    curso: document.getElementById('filtroCurso'),
+const filtroCurso = document.getElementById('filtroCurso');
+const filtrosSecundarios = {
     periodo: document.getElementById('filtroPeriodo'),
     sexo: document.getElementById('filtroSexo'),
     pcd: document.getElementById('filtroPcd'),
@@ -13,10 +13,10 @@ const filterElements = {
     raca: document.getElementById('filtroRaca'),
 };
 
-// --- Core Functions ---
+// --- Funções Principais ---
 
 /**
- * Main function to fetch data and update the dashboard charts.
+ * Função principal para buscar dados e atualizar os gráficos do dashboard.
  */
 async function updateDashboard() {
     loadingOverlay.classList.remove('hidden');
@@ -25,77 +25,86 @@ async function updateDashboard() {
         const dashboardData = await getDashboardData(activeFilters);
         renderAllCharts(dashboardData);
     } catch (error) {
-        console.error("Failed to update dashboard:", error);
-        // Here you could display an error message to the user
+        console.error("Falha ao atualizar o dashboard:", error);
     } finally {
         loadingOverlay.classList.add('hidden');
     }
 }
 
 /**
- * Populates the filter dropdowns with options from the API.
+ * Popula os filtros. Se um curso for fornecido, atualiza apenas os filtros secundários.
+ * @param {string|null} cursoSelecionado - O nome do curso de contexto.
  */
-async function popularFiltros() {
+async function popularFiltros(cursoSelecionado = null) {
     try {
-        const options = await getFilterOptions();
-        // Helper function to populate a single select element
+        const params = cursoSelecionado ? { curso: cursoSelecionado } : {};
+        const options = await getFilterOptions(params);
+
         const populateSelect = (element, items) => {
+            const valorAtual = element.value;
             element.innerHTML = '<option value="">Todos</option>';
             items.forEach(item => element.add(new Option(item, item)));
+            // Tenta restaurar a seleção anterior se a opção ainda existir
+            if (Array.from(element.options).some(opt => opt.value === valorAtual)) {
+                element.value = valorAtual;
+            }
         };
         
-        populateSelect(filterElements.curso, options.cursos);
-        populateSelect(filterElements.periodo, options.periodos);
-        populateSelect(filterElements.sexo, options.sexos);
-        populateSelect(filterElements.raca, options.racas);
-        populateSelect(filterElements.escola, options.escolas);
-        populateSelect(filterElements.ingresso, options.ingressos);
+        if (!cursoSelecionado) {
+            populateSelect(filtroCurso, options.cursos);
+        }
+
+        populateSelect(filtrosSecundarios.periodo, options.periodos);
+        populateSelect(filtrosSecundarios.sexo, options.sexos);
+        populateSelect(filtrosSecundarios.raca, options.racas);
+        populateSelect(filtrosSecundarios.escola, options.escolas);
+        populateSelect(filtrosSecundarios.ingresso, options.ingressos);
+
     } catch (error) {
-        console.error("Failed to populate filters:", error);
+        console.error("Falha ao popular os filtros:", error);
     }
 }
 
-// --- Helper Functions ---
+// --- Funções Auxiliares ---
 
-/**
- * Gathers the current values from all filter elements.
- * @returns {object} An object with the active filters.
- */
 function getActiveFilters() {
     const filters = {};
-    for (const key in filterElements) {
-        if (filterElements[key].value) {
-            filters[key] = filterElements[key].value;
+    if (filtroCurso.value) {
+        filters.curso = filtroCurso.value;
+    }
+    for (const key in filtrosSecundarios) {
+        if (filtrosSecundarios[key].value) {
+            filters[key] = filtrosSecundarios[key].value;
         }
     }
     return filters;
 }
 
-/**
- * Resets all filter dropdowns to their default state.
- */
-function resetFilters() {
-    for (const key in filterElements) {
-        filterElements[key].value = "";
+function resetSecondaryFilters() {
+    for (const key in filtrosSecundarios) {
+        filtrosSecundarios[key].value = "";
     }
 }
 
-// --- Event Listeners ---
+// --- Event Listeners e Inicialização ---
 
-/**
- * Initializes the application by setting up event listeners and loading initial data.
- */
-function initializeApp() {
-    document.getElementById('btnAplicarFiltros').addEventListener('click', updateDashboard);
-    
-    document.getElementById('btnLimparFiltros').addEventListener('click', () => {
-        resetFilters();
-        updateDashboard();
+async function initializeApp() {
+    filtroCurso.addEventListener('change', async () => {
+        resetSecondaryFilters();
+        await popularFiltros(filtroCurso.value);
     });
 
-    popularFiltros();
-    updateDashboard();
+    document.getElementById('btnAplicarFiltros').addEventListener('click', updateDashboard);
+    
+    document.getElementById('btnLimparFiltros').addEventListener('click', async () => {
+        filtroCurso.value = "";
+        resetSecondaryFilters();
+        await popularFiltros();
+        await updateDashboard();
+    });
+
+    await popularFiltros();
+    await updateDashboard();
 }
 
-// --- App Initialization ---
 document.addEventListener('DOMContentLoaded', initializeApp);

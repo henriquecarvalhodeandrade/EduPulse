@@ -1,7 +1,7 @@
 /**
- * Fetches the data needed for the dashboard charts from the API.
- * @param {object} filters - An object containing the active filters.
- * @returns {Promise<object>} A promise that resolves with the dashboard data.
+ * Busca os dados necessários para os gráficos do dashboard a partir da API.
+ * @param {object} filters - Um objeto contendo os filtros ativos.
+ * @returns {Promise<object>} Uma promessa que resolve com os dados do dashboard.
  */
 export async function getDashboardData(filters = {}) {
     const params = new URLSearchParams(filters);
@@ -15,11 +15,15 @@ export async function getDashboardData(filters = {}) {
 }
 
 /**
- * Fetches the available options for the filter dropdowns.
- * @returns {Promise<object>} A promise that resolves with the filter options.
+ * Busca as opções disponíveis para os menus de filtro.
+ * @param {object} filters - Um objeto com o filtro de contexto (ex: curso).
+ * @returns {Promise<object>} Uma promessa que resolve com as opções de filtro.
  */
-export async function getFilterOptions() {
-    const url = '/api/opcoes_filtro';
+export async function getFilterOptions(filters = {}) {
+    // MUDANÇA: Agora, os parâmetros de filtro são adicionados à URL.
+    const params = new URLSearchParams(filters);
+    const url = `/api/opcoes_filtro?${params.toString()}`;
+    
     const response = await fetch(url);
     if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
