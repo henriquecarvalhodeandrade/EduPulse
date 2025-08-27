@@ -45,3 +45,10 @@ canvas:hover { cursor: pointer; }
 body.preload * {
     transition: none !important;
 }
+
+/* --- ESTILO PARA A IMAGEM DE FUNDO DO LOGIN --- */
+.login-bg-image {
+    background-image: url('../img/EduPulse.png');
+    background-size: cover;
+    background-position: center;
+}
