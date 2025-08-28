@@ -5,11 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Análise Acadêmica{% endblock %} - EduPulse</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- MUDANÇA: Link da Plotly.js atualizado para uma versão específica e mais recente -->
     <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     
-    <!-- MUDANÇA: Script anti-flicker agora também centra os ícones -->
     <script>
         (function() {
             const savedState = localStorage.getItem('sidebarState');
@@ -30,17 +28,19 @@
 </head>
 <body class="bg-slate-100">
     <div class="relative min-h-screen">
-        <aside id="sidebar" class="bg-slate-900 text-slate-300 w-64 fixed inset-y-0 left-0 transform md:translate-x-0 transition-all duration-300 ease-in-out z-20 group">
-            <div class="flex items-center justify-between h-16 p-4">
-                <a href="{{ url_for('main_bp.dashboard') }}" class="text-white flex items-center space-x-2 overflow-hidden">
-                    <span id="sidebar-logo-text" class="text-2xl font-extrabold whitespace-nowrap transition-opacity duration-300 ease-in-out">EduPulse - IFSP</span>
-                </a>
-                <button id="hamburger-button" class="text-gray-300 hover:text-white focus:outline-none p-2">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-                </button>
+        <aside id="sidebar" class="bg-slate-900 text-slate-300 w-64 fixed inset-y-0 left-0 transform md:translate-x-0 transition-all duration-300 ease-in-out z-20 group flex flex-col">
+            <div>
+                <div class="flex items-center justify-between h-16 p-4">
+                    <a href="{{ url_for('main_bp.dashboard') }}" class="text-white flex items-center space-x-2 overflow-hidden">
+                        <span id="sidebar-logo-text" class="text-2xl font-extrabold whitespace-nowrap transition-opacity duration-300 ease-in-out">EduPulse - IFSP</span>
+                    </a>
+                    <button id="hamburger-button" class="text-gray-300 hover:text-white focus:outline-none p-2">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    </button>
+                </div>
             </div>
             
-            <nav class="flex flex-col p-4 space-y-2">
+            <nav class="flex flex-col p-4 space-y-2 flex-grow">
                 <a href="{{ url_for('main_bp.dashboard') }}" class="flex items-center py-2 px-2 rounded-lg group-[.is-mini]:justify-center {% if request.endpoint == 'main_bp.dashboard' %}bg-blue-800 text-white font-medium{% else %}hover:bg-slate-700 hover:text-white{% endif %}">
                     <svg class="h-6 w-6 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path></svg>
                     <span class="sidebar-text ml-3 whitespace-nowrap transition-opacity duration-300 ease-in-out">Painel Principal</span>
@@ -54,11 +54,22 @@
                     <span class="sidebar-text ml-3 whitespace-nowrap transition-opacity duration-300 ease-in-out">Importar Dados</span>
                 </a>
             </nav>
-            <div class="p-4 border-t border-slate-700 mt-auto">
-                <a href="{{ url_for('main_bp.logout') }}" class="flex items-center py-2 px-2 rounded-lg group-[.is-mini]:justify-center hover:bg-slate-700 hover:text-white">
+
+            <!-- --- MUDANÇA APLICADA: Adicionado o link de Configurações --- -->
+            <div class="p-4 border-t border-slate-700 space-y-2">
+                <a href="{{ url_for('main_bp.configuracoes') }}" class="flex items-center py-2 px-2 rounded-lg group-[.is-mini]:justify-center {% if request.endpoint == 'main_bp.configuracoes' %}bg-blue-800 text-white font-medium{% else %}hover:bg-slate-700 hover:text-white{% endif %}">
+                    <svg class="h-6 w-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    <span class="sidebar-text ml-3 whitespace-nowrap transition-opacity duration-300 ease-in-out">Configurações</span>
+                </a>
+
+                <button type="button" 
+                        class="w-full flex items-center py-2 px-2 rounded-lg group-[.is-mini]:justify-center hover:bg-slate-700 hover:text-white open-modal-button"
+                        data-modal-title="Confirmar Saída"
+                        data-modal-body="Tem a certeza de que deseja sair do sistema?"
+                        data-redirect-url="{{ url_for('main_bp.logout') }}">
                     <svg class="h-6 w-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H3"></path></svg>
                     <span class="sidebar-text ml-3 whitespace-nowrap transition-opacity duration-300 ease-in-out">Sair</span>
-                </a>
+                </button>
             </div>
         </aside>
 
@@ -83,8 +94,26 @@
             </main>
         </div>
     </div>
+
+    <div id="confirmation-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
+            <h3 id="modal-title" class="text-lg font-bold text-slate-800">Confirmar Ação</h3>
+            <p id="modal-body" class="mt-2 text-sm text-slate-600">
+                Tem a certeza de que deseja prosseguir com esta ação?
+            </p>
+            <div class="mt-6 flex justify-end space-x-4">
+                <button id="modal-cancel-button" class="bg-slate-200 text-slate-800 px-4 py-2 rounded-md hover:bg-slate-300">
+                    Cancelar
+                </button>
+                <button id="modal-confirm-button" class="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
     
     <script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/modal.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>
