@@ -1,6 +1,28 @@
 # app/models.py
 
 from . import db
+from werkzeug.security import generate_password_hash , check_password_hash
+
+class User(db.Model):
+    __tablename__ = 'usuario'
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(150), unique=True, nullable=False)
+    password_hash = db.Column(db.String(256), nullable=False)
+
+    def __repr__(self):
+        return f'<User {self.email}>'
+
+    @property
+    def senha(self):
+        # Impedimos o acesso direto ao hash para segurança
+        raise AttributeError('senha não é um atributo lido')
+    
+    @senha.setter
+    def senha(self, senha_em_texto_plano):
+        self.password_hash = generate_password_hash(senha_em_texto_plano)
+
+    def check_senha(self, senha_em_texto_plano):
+        return check_password_hash(self.password_hash, senha_em_texto_plano)
 
 class Campus(db.Model):
     __tablename__ = 'campus'
@@ -69,27 +91,3 @@ class Aluno(db.Model):
     __table_args__ = (
         db.Index('idx_aluno_turma_id', 'turma_id'),
     )
-# ```
-# *Nota: Movi o campo `turno` para a classe `Turma`, pois faz mais sentido que uma turma inteira pertença a um turno, e não cada aluno individualmente.*
-
-# #### Passo 1.2: Aplicar as Mudanças à Base de Dados (Migração)
-
-# Agora que o nosso "plano" (`models.py`) está atualizado, precisamos de dizer à base de dados para aplicar estas mudanças. Faremos isto com a ferramenta `Flask-Migrate`.
-
-# 1.  **Pare a sua aplicação Flask** se ela estiver a ser executada.
-# 2.  No terminal, com o seu ambiente virtual ativado e dentro da pasta do projeto, execute o seguinte comando para que o `Flask-Migrate` detete as alterações:
-#     ```bash
-#     flask db migrate -m "Adiciona novos campos de aluno e turma"
-#     ```
-#     Isto irá criar um novo ficheiro de migração dentro da pasta `migrations/`.
-
-# 3.  Agora, execute o comando para aplicar este novo ficheiro à sua base de dados:
-#     ```bash
-#     flask db upgrade
-#     ```
-#     As novas colunas (`estado_civil`, `ira`, etc.) serão adicionadas às suas tabelas no PostgreSQL.
-
-# ---
-# A nossa fundação está agora pronta. A base de dados já "conhece" os novos campos.
-
-# O nosso próximo passo será atualizar as interfaces para permitir a entrada destes novos dados (o formulário de Adicionar/Editar e a lógica de importação do CSV). **Quer seguir para esse passo agora

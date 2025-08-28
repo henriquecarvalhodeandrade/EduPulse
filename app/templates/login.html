@@ -19,6 +19,16 @@
             <div class="p-8 md:p-12">
                 <h2 class="text-2xl font-bold text-slate-800">Acesso ao Sistema</h2>
                 <p class="mt-2 text-sm text-slate-600">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                        <div class="mt-4 p-3 bg-{{ category }}-100 text-{{ category }}-700 rounded-md text-center text-sm">
+                            {{ message }}
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                    {% endwith %}
+                    
                     Por favor, insira suas credenciais.
                 </p>
 
@@ -44,6 +54,7 @@
                     <div class="flex items-center justify-between">
                         <div class="text-sm">
                             <a href="#" class="font-medium text-blue-700 hover:text-blue-600">Esqueceu sua senha?</a>
+                            <a href="{{ url_for('main_bp.register') }}" class="font-medium text-blue-700 hover:text-blue-600 ml-4">Registar-se</a>
                         </div>
                     </div>
 
@@ -54,7 +65,6 @@
                     </div>
                 </form>
             </div>
-
         </div>
     </div>
 </body>

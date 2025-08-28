@@ -15,9 +15,11 @@ def create_app():
     """
     app = Flask(__name__)
 
-    # Configuração direta para debugging (vamos resolver o .flaskenv depois)
-    app.config['SECRET_KEY'] = 'uma-chave-secreta-muito-forte-e-dificil-de-adivinhar'
-    app.config['SQLALCHEMY_DATABASE_URI'] = "postgresql://postgres:#henR901.@localhost:5432/csp_dashboard"
+    # --- MUDANÇA APLICADA ---
+    # Carrega as configurações a partir de variáveis de ambiente para maior segurança.
+    # O segundo argumento de os.environ.get() é um valor padrão para desenvolvimento.
+    app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'uma-chave-secreta-muito-forte-e-dificil-de-adivinhar')
+    app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', "postgresql://postgres:#henR901.@localhost:5432/csp_dashboard")
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
     # Inicializa as extensões com a aplicação

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registar - EduPulse</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-slate-200">
+
+    <div class="min-h-screen flex items-center justify-center p-4">
+
+        <div class="w-full max-w-4xl bg-white rounded-xl shadow-lg overflow-hidden grid grid-cols-1 md:grid-cols-2">
+
+            <div class="hidden md:block login-bg-image">
+            </div>
+
+            <div class="p-8 md:p-12">
+                <h2 class="text-2xl font-bold text-slate-800">Criar Nova Conta</h2>
+                <p class="mt-2 text-sm text-slate-600">
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                        <div class="mt-4 p-3 bg-{{ category }}-100 text-{{ category }}-700 rounded-md text-center text-sm">
+                            {{ message }}
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                    {% endwith %}
+                    
+                    Por favor, preencha os campos para criar a sua conta.
+                </p>
+
+                <form class="mt-8 space-y-6" action="{{ url_for('main_bp.register') }}" method="POST">
+                    <div>
+                        <label for="email" class="text-sm font-medium text-slate-700">Email</label>
+                        <input id="email" name="email" type="email" autocomplete="email" required
+                               class="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-md shadow-sm">
+                    </div>
+
+                    <div>
+                        <label for="password" class="text-sm font-medium text-slate-700">Senha</label>
+                        <input id="password" name="password" type="password" autocomplete="new-password" required
+                               class="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-md shadow-sm">
+                    </div>
+
+                    <div>
+                        <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-800 hover:bg-blue-900">
+                            Registar
+                        </button>
+                    </div>
+                </form>
+                <p class="mt-4 text-center text-sm text-slate-600">
+                    Já tem uma conta? <a href="{{ url_for('main_bp.login') }}" class="font-medium text-blue-700 hover:text-blue-600">Entrar aqui</a>.
+                </p>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

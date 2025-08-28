@@ -4,7 +4,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, sessio
 from markupsafe import Markup
 import pandas as pd
 from .. import db
-from ..models import Aluno, Turma, Curso
+from ..models import Aluno, Turma, Curso, User
 from . import services
 
 main_bp = Blueprint('main_bp', __name__)
@@ -15,22 +15,52 @@ main_bp = Blueprint('main_bp', __name__)
 def home():
     return render_template('index.html')
 
+@main_bp.route('/register', methods=['GET', 'POST'])
+def register():
+    if request.method == 'POST':
+        email = request.form.get('email')
+        password = request.form.get('password')
+
+        user_exists = User.query.filter_by(email=email).first()
+
+        if user_exists:
+            flash('O email fornecido já está em uso. Por favor, tente fazer o login ou use outro email.', 'warning')
+            return render_template('register.html')
+        else:
+            new_user = User(email=email, senha=password)
+            try:
+                db.session.add(new_user)
+                db.session.commit()
+                flash('Conta criada com sucesso! Por favor, faça o login.', 'success')
+                return redirect(url_for('main_bp.login'))
+            except Exception as e:
+                db.session.rollback()
+                flash(f'Ocorreu um erro ao criar a conta: {e}', 'danger')
+                return render_template('register.html')
+    
+    return render_template('register.html')
+
 @main_bp.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
-        if request.form['email'] == 'usuario@exemplo.com' and request.form['password'] == '1234':
+        email = request.form.get('email')
+        password = request.form.get('password')
+        
+        user = User.query.filter_by(email=email).first()
+
+        if user and user.check_senha(password):
             session['logged_in'] = True
-            session['username'] = 'Analista da CPA'
+            session['username'] = user.email
             return redirect(url_for('main_bp.dashboard'))
         else:
-            flash('Credenciais inválidas.', 'danger')
+            flash('Credenciais inválidas. Verifique seu email e senha.', 'danger')
             return render_template('login.html')
     return render_template('login.html')
 
 @main_bp.route('/logout')
 def logout():
     session.clear()
-    flash('Você foi desconectado com sucesso.', 'success')
+
     return redirect(url_for('main_bp.home'))
 
 @main_bp.route('/dashboard')
@@ -46,14 +76,11 @@ def listar_alunos():
     if 'logged_in' not in session:
         return redirect(url_for('main_bp.login'))
     
-    # MUDANÇA: Verifica se um parâmetro de ordenação foi passado na URL
     ordenacao = request.args.get('ordenacao', 'nome')
 
     if ordenacao == 'recente':
-        # Ordena pelos alunos mais recentes primeiro (ID descendente)
         query = Aluno.query.order_by(Aluno.id.desc())
     else:
-        # Ordenação padrão por nome
         query = Aluno.query.order_by(Aluno.nome_completo)
     
     lista_de_alunos = query.all()
@@ -89,6 +116,8 @@ def editar_aluno(aluno_id):
     
     if request.method == 'POST':
         try:
+            # --- MUDANÇA APLICADA ---
+            # Corrigido o erro de digitação no nome da função.
             services.atualizar_aluno_com_dados_do_formulario(aluno, request.form)
             flash('Aluno atualizado com sucesso!', 'success')
             return redirect(url_for('main_bp.listar_alunos'))
@@ -136,7 +165,6 @@ def importar_dados():
                 
                 adicionados, atualizados = services.processar_importacao_alunos(df)
                 
-                # MUDANÇA: O link agora passa um parâmetro para ordenar pelos mais recentes
                 link_para_alunos = url_for('main_bp.listar_alunos', ordenacao='recente')
                 mensagem_html = f"""
                     Importação concluída! {adicionados} alunos adicionados e {atualizados} atualizados. 
