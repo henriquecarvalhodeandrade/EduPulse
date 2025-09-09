@@ -38,21 +38,58 @@
     <div id="loading-overlay" class="loading-overlay hidden"><div class="spinner"></div></div>
 
     <!-- Gráficos Gerais -->
+    
     <div class="bg-white p-6 rounded-lg shadow-sm border"><h3 class="font-bold text-slate-800 mb-4">Total de Alunos por Curso</h3><div id="graficoCursos"></div></div>
     <div class="bg-white p-6 rounded-lg shadow-sm border"><h3 class="font-bold text-slate-800 mb-4">Visão Geral por Status Acadêmico</h3><div class="max-w-xs mx-auto"><div id="graficoStatus"></div></div></div>
-    <div class="bg-white p-6 rounded-lg shadow-sm border lg:col-span-2"><h3 class="font-bold text-slate-800 mb-4">Evasão por Curso</h3><div id="graficoEvasaoCurso"></div></div>
-
-    <!-- MUDANÇA: Novo Gráfico Avançado de Trajetória -->
-    <div class="bg-white p-6 rounded-lg shadow-sm border lg:col-span-2">
-        <div class="flex justify-between items-center mb-4">
-            <h3 class="font-bold text-slate-800">Análise de Trajetória da Coorte</h3>
-            <div class="flex items-center gap-2">
-                <label for="seletorCoorte" class="text-sm font-medium text-slate-700">Coorte (Ano de Ingresso):</label>
-                <select id="seletorCoorte" class="block pl-3 pr-10 py-1 text-base border-gray-300 rounded-md"></select>
+    
+    <div class="bg-white p-6 rounded-lg shadow-sm border md:col-span-2 lg:col-span-2 flex flex-col lg:flex-row gap-6">
+        <div class="w-full lg:w-1/2 flex flex-col justify-between">
+            <div>
+                <h3 class="font-bold text-slate-800 mb-4">Alunos por Nível de Risco de Evasão</h3>
+                <div id="graficoRiscoEvasao" class="h-64"></div> </div>
+            <div class="text-sm text-slate-600 mt-4 lg:hidden"> <p class="mb-2">Este gráfico mostra a distribuição de alunos ativos e trancados por nível de risco de evasão, calculado com base no IRA e Frequência.</p>
+                <p>Para ver detalhes e a lista completa de alunos por risco, aceda à página <a href="{{ url_for('main_bp.listar_alunos') }}" class="text-blue-600 hover:underline font-medium">Gerenciar Alunos</a>.</p>
             </div>
         </div>
-        <div id="graficoTrajetoriaCoorte" style="height: 400px;"></div>
+        <div class="w-full lg:w-1/2 flex flex-col justify-center border-l border-slate-200 pl-6 hidden lg:flex">
+            <h4 class="font-semibold text-slate-700 text-lg mb-3">Como funciona a Predição de Evasão?</h4>
+            <p class="mb-4 text-slate-700">
+                O sistema analisa o IRA (Índice de Rendimento Acadêmico) e a Frequência no Período para atribuir um nível de risco de evasão aos alunos com status **Ativo** ou **Trancado**.
+            </p>
+            <p class="mb-4 text-slate-700">
+                Alunos com IRA abaixo de 5.0 ou frequência abaixo de 75% são classificados com maior risco. Níveis como "Trancado" também contribuem para a pontuação de alerta.
+            </p>
+            <p class="mb-2 text-slate-700">
+                <a href="{{ url_for('main_bp.listar_alunos') }}" class="text-blue-600 hover:underline font-medium flex items-center">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+                    Ver a Lista de Alunos e Detalhes
+                </a>
+            </p>
+        </div>
     </div>
+    <div class="bg-white p-6 rounded-lg shadow-sm border lg:col-span-2"><h3 class="font-bold text-slate-800 mb-4">Evasão por Curso</h3><div id="graficoEvasaoCurso"></div></div>
+    
+    <div class="bg-white p-6 rounded-lg shadow-sm border lg:col-span-2">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
+            <h3 class="font-bold text-slate-800">Comparativo de Desempenho Anual</h3>
+            
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <div class="flex items-center gap-2">
+                    <label class="text-sm font-medium text-slate-700">Turmas:</label>
+                    <select id="seletorAno1" class="block w-28 py-1 text-base border-gray-300 rounded-md"></select>
+                    <span class="font-medium text-slate-700">e</span>
+                    <select id="seletorAno2" class="block w-28 py-1 text-base border-gray-300 rounded-md"></select>
+                </div>
+                <div class="flex items-center gap-2 border-l border-gray-300 pl-4">
+                     <label class="text-sm font-medium text-slate-700">Analisar:</label>
+                     <select id="seletorAnoAnalise" class="block w-28 py-1 text-base border-gray-300 rounded-md"></select>
+                </div>
+            </div>
+        </div>
+        <div id="graficoTrajetoriaCoorte" style="min-height: 450px;"></div>
+    </div>
+
+
 </div>
 {% endblock %}
 

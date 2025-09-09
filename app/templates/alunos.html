@@ -6,61 +6,73 @@
 
 {% block content %}
 <div class="bg-white p-6 rounded-lg shadow-sm border">
-    <div class="mt-6 overflow-x-auto">
-
     <div class="flex justify-end mb-4">
         <a href="{{ url_for('main_bp.adicionar_aluno') }}" class="bg-blue-800 text-white px-4 py-2 rounded-md hover:bg-blue-900">
             Adicionar Novo Aluno
         </a>
     </div>
 
+    <div class="mt-6 overflow-x-auto">
         <table id="tabela-alunos" class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Matrícula</th>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nome Completo</th>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Curso</th>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status Acadêmico</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Risco de Evasão</th>
                     <th scope="col" class="relative px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
-                {% for aluno in alunos %}
+                {% for item in alunos_com_risco %}
                 <tr>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ aluno.matricula_id }}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ aluno.nome_completo }}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ aluno.turma.curso.nome }}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ item.aluno.nome_completo }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ item.aluno.turma.curso.nome }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm">
                         <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                            {% if aluno.status_academico == 'Ativo' %} bg-green-100 text-green-800
-                            {% elif aluno.status_academico == 'Evadido' %} bg-red-100 text-red-800
-                            {% elif aluno.status_academico == 'Trancado' %} bg-yellow-100 text-yellow-800
-                            {% elif aluno.status_academico == 'Inativo' %} bg-slate-100 text-slate-800
+                            {% if item.aluno.status_academico == 'Ativo' %} bg-green-100 text-green-800
+                            {% elif item.aluno.status_academico == 'Evadido' %} bg-red-100 text-red-800
+                            {% elif item.aluno.status_academico == 'Trancado' %} bg-yellow-100 text-yellow-800
+                            {% elif item.aluno.status_academico == 'Formado' %} bg-blue-100 text-blue-800
                             {% else %} bg-gray-100 text-gray-800
                             {% endif %}">
-                            {{ aluno.status_academico }}
+                            {{ item.aluno.status_academico }}
                         </span>
                     </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                        {% if item.risco_nivel != 'N/A' %}
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
+                                {% if item.risco_cor == 'red' %} bg-red-100 text-red-800
+                                {% elif item.risco_cor == 'yellow' %} bg-yellow-100 text-yellow-800
+                                {% elif item.risco_cor == 'green' %} bg-green-100 text-green-800
+                                {% else %} bg-gray-100 text-gray-800
+                                {% endif %}">
+                                {{ item.risco_nivel }}
+                            </span>
+                        {% else %}
+                            <span class="text-xs text-gray-500">{{ item.risco_nivel }}</span>
+                        {% endif %}
+                    </td>
                     <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                        <a href="{{ url_for('main_bp.editar_aluno', aluno_id=aluno.id) }}" class="text-blue-600 hover:text-blue-900">Editar</a>
+                        <a href="{{ url_for('main_bp.editar_aluno', aluno_id=item.aluno.id) }}" class="text-blue-600 hover:text-blue-900">Editar</a>
 
-                        {% if aluno.status_academico == 'Inativo' %}
-                            <form id="form-toggle-{{ aluno.id }}" action="{{ url_for('main_bp.toggle_status_aluno', aluno_id=aluno.id) }}" method="POST" class="inline ml-4">
+                        {% if item.aluno.status_academico == 'Inativo' %}
+                            <form id="form-toggle-{{ item.aluno.id }}" action="{{ url_for('main_bp.toggle_status_aluno', aluno_id=item.aluno.id) }}" method="POST" class="inline ml-4">
                                 <button type="button" 
                                         class="text-green-600 hover:text-green-900 open-modal-button"
-                                        data-form-id="form-toggle-{{ aluno.id }}"
+                                        data-form-id="form-toggle-{{ item.aluno.id }}"
                                         data-modal-title="Reativar Aluno"
-                                        data-modal-body="Tem a certeza que deseja reativar o aluno '{{ aluno.nome_completo }}'? O status será alterado para Ativo.">
+                                        data-modal-body="Tem a certeza que deseja reativar o aluno '{{ item.aluno.nome_completo }}'? O status será alterado para Ativo.">
                                     Ativar
                                 </button>
                             </form>
                         {% else %}
-                            <form id="form-toggle-{{ aluno.id }}" action="{{ url_for('main_bp.toggle_status_aluno', aluno_id=aluno.id) }}" method="POST" class="inline ml-4">
+                             <form id="form-toggle-{{ item.aluno.id }}" action="{{ url_for('main_bp.toggle_status_aluno', aluno_id=item.aluno.id) }}" method="POST" class="inline ml-4">
                                 <button type="button" 
                                         class="text-red-600 hover:text-red-900 open-modal-button"
-                                        data-form-id="form-toggle-{{ aluno.id }}"
+                                        data-form-id="form-toggle-{{ item.aluno.id }}"
                                         data-modal-title="Desativar Aluno"
-                                        data-modal-body="Tem a certeza que deseja desativar o aluno '{{ aluno.nome_completo }}'? Os dados serão mantidos, mas o status será alterado para Inativo.">
+                                        data-modal-body="Tem a certeza que deseja desativar o aluno '{{ item.aluno.nome_completo }}'? Os dados serão mantidos, mas o status será alterado para Inativo.">
                                     Remover
                                 </button>
                             </form>
@@ -90,8 +102,6 @@
                 perPage: 10,
                 labels: {
                     placeholder: "Pesquisar...",
-                    // --- MUDANÇA APLICADA ---
-                    // Adicionada a tradução correta para "entries per page".
                     perPage: "Entradas por página",
                     noRows: "Nenhum registro encontrado",
                     info: "Mostrando de {start} a {end} de {rows} registros",

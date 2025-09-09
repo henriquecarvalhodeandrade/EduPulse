@@ -5,196 +5,165 @@ from sqlalchemy import func, Subquery, select
 import pandas as pd
 from .. import db
 from ..models import Aluno, Turma, Curso
+import traceback
+from datetime import date
+from .prediction_service import calcular_risco_evasao
 
-# Cria um Blueprint para agrupar as rotas da API.
-# Todas as rotas aqui terão prefixo "/api".
 api_bp = Blueprint('api_bp', __name__, url_prefix='/api')
 
+def date_to_semester(dt: date) -> str:
+    if not isinstance(dt, date): return None
+    semester = 1 if dt.month <= 6 else 2
+    return f"{dt.year}.{semester}"
 
 def _get_base_query_com_filtros() -> Subquery:
-    """
-    Retorna uma subquery de alunos já com filtros aplicados conforme parâmetros da requisição.
-    Os filtros podem ser: curso, período, sexo, pcd, escola, ingresso e raça.
-    """
     query_base = db.session.query(Aluno).join(Turma).join(Curso)
-
-    # Mapeamento dos filtros disponíveis na API para campos no banco
     filtros_mapeados = {
-        'curso': (Curso.nome, 'eq'),
-        'periodo': (Turma.periodo, 'eq'),
-        'sexo': (Aluno.sexo, 'eq'),
-        'pcd': (Aluno.pcd, 'bool'),
-        'escola': (Aluno.escola_origem, 'eq'),
-        'ingresso': (Aluno.forma_ingresso, 'eq'),
+        'curso': (Curso.nome, 'eq'), 'periodo': (Turma.periodo, 'eq'),
+        'sexo': (Aluno.sexo, 'eq'), 'pcd': (Aluno.pcd, 'bool'),
+        'escola': (Aluno.escola_origem, 'eq'), 'ingresso': (Aluno.forma_ingresso, 'eq'),
         'raca': (Aluno.cor_raca, 'eq'),
     }
-
-    # Para cada filtro, se ele existir na query string, aplica ao SQLAlchemy
     for nome_filtro, (campo_modelo, tipo_operacao) in filtros_mapeados.items():
         valor = request.args.get(nome_filtro)
         if valor:
             if tipo_operacao == 'bool':
-                # Converte "true/false" para booleano
                 query_base = query_base.filter(campo_modelo == (valor.lower() == 'true'))
             elif tipo_operacao == 'eq':
                 query_base = query_base.filter(campo_modelo == valor)
-
-    # Retorna como subquery (pode ser usada em outras consultas)
     return query_base.subquery()
 
-
+# --- MUDANÇA APLICADA: Versão mais segura da lógica de cálculo ---
 def _calcular_e_formatar_dados_trajetoria(subquery: Subquery) -> dict:
-    """
-    Calcula e organiza os dados para o gráfico de trajetória das coortes de alunos.
-    Mostra percentuais de permanência, evasão e conclusão ao longo dos anos.
-    """
-
-    # Consulta com SQLAlchemy para pegar os campos relevantes
-    stmt = select(
-        subquery.c.data_ingresso,
-        subquery.c.data_egresso,
-        subquery.c.status_academico
+    stmt = (
+        select(
+            Turma.periodo.label('semestre_ingresso'),
+            subquery.c.status_academico,
+            subquery.c.data_egresso,
+        )
+        .join(Turma, subquery.c.turma_id == Turma.id)
+        .where(Turma.periodo.like('%.1'))
     )
+
     result_proxy = db.session.execute(stmt)
+    alunos_df = pd.DataFrame(result_proxy.fetchall(), columns=result_proxy.keys())
 
-    # Cria DataFrame pandas a partir do resultado
-    column_names = result_proxy.keys()
-    alunos_df = pd.DataFrame(result_proxy.fetchall(), columns=column_names)
-
-    # Caso não haja dados válidos, retorna vazio
-    if alunos_df.empty or 'data_ingresso' not in alunos_df or alunos_df['data_ingresso'].isnull().all():
-        return {}
-
-    # Converte datas e cria colunas auxiliares
-    alunos_df['data_ingresso'] = pd.to_datetime(alunos_df['data_ingresso'])
-    alunos_df['data_egresso'] = pd.to_datetime(alunos_df['data_egresso'], errors='coerce')
-    alunos_df['ano_ingresso'] = alunos_df['data_ingresso'].dt.year
-    alunos_df['duracao_anos'] = (alunos_df['data_egresso'] - alunos_df['data_ingresso']).dt.days / 365.25
-
-    coortes = {}
-    # Agrupa alunos pelo ano de ingresso (coorte)
-    for ano, grupo in alunos_df.groupby('ano_ingresso'):
+    if alunos_df.empty:
+        return {'dados_por_ano': {}, 'anos_de_estudo_disponiveis': []}
+    
+    alunos_df['semestre_egresso'] = alunos_df['data_egresso'].apply(date_to_semester)
+    
+    dados_por_ano = {}
+    
+    for semestre_ingresso, grupo in alunos_df.groupby('semestre_ingresso'):
+        ano_ingresso_str = semestre_ingresso.split('.')[0]
+        ano_ingresso_int = int(ano_ingresso_str)
         total_na_coorte = len(grupo)
-        if total_na_coorte == 0:
-            continue
+        if total_na_coorte == 0: continue
 
-        anos_desde_ingresso = list(range(8))  # até 8 anos após ingresso
-        evadidos_acumulados, formados_acumulados = [], []
+        dados_por_ano[ano_ingresso_str] = {}
+        
+        # Analisa até 6 anos de estudo para acomodar todos os cursos.
+        for ano_de_estudo in range(1, 7):
+            semestre_par = ano_de_estudo * 2
+            semestre_impar = semestre_par - 1
+            
+            # Converte para os semestres letivos reais da turma
+            sem_1_real = f"{ano_ingresso_int + ano_de_estudo - 1}.1"
+            sem_2_real = f"{ano_ingresso_int + ano_de_estudo - 1}.2"
 
-        # Calcula evolução ano a ano
-        for ano_analise in anos_desde_ingresso:
-            evadidos = grupo[(grupo['status_academico'] == 'Evadido') & (grupo['duracao_anos'] <= ano_analise)].shape[0]
-            formados = grupo[(grupo['status_academico'] == 'Formado') & (grupo['duracao_anos'] <= ano_analise)].shape[0]
+            evadidos_s1 = grupo[(grupo['status_academico'] == 'Evadido') & (grupo['semestre_egresso'].notna()) & (grupo['semestre_egresso'] <= sem_1_real)].shape[0]
+            formados_s1 = grupo[(grupo['status_academico'] == 'Formado') & (grupo['semestre_egresso'].notna()) & (grupo['semestre_egresso'] <= sem_1_real)].shape[0]
 
-            evadidos_acumulados.append((evadidos / total_na_coorte) * 100)
-            formados_acumulados.append((formados / total_na_coorte) * 100)
+            evadidos_s2 = grupo[(grupo['status_academico'] == 'Evadido') & (grupo['semestre_egresso'].notna()) & (grupo['semestre_egresso'] <= sem_2_real)].shape[0]
+            formados_s2 = grupo[(grupo['status_academico'] == 'Formado') & (grupo['semestre_egresso'].notna()) & (grupo['semestre_egresso'] <= sem_2_real)].shape[0]
 
-        # Permanência é o que sobra após evasão e conclusão
-        permanencia = [100 - e - f for e, f in zip(evadidos_acumulados, formados_acumulados)]
+            evasao_perc = [(evadidos_s1 / total_na_coorte) * 100, (evadidos_s2 / total_na_coorte) * 100]
+            conclusao_perc = [(formados_s1 / total_na_coorte) * 100, (formados_s2 / total_na_coorte) * 100]
+            permanencia_perc = [100 - evasao_perc[0] - conclusao_perc[0], 100 - evasao_perc[1] - conclusao_perc[1]]
 
-        coortes[int(ano)] = {
-            'anos': anos_desde_ingresso,
-            'permanencia_perc': permanencia,
-            'evasao_perc': evadidos_acumulados,
-            'conclusao_perc': formados_acumulados
-        }
-    return coortes
+            dados_por_ano[ano_ingresso_str][ano_de_estudo] = {
+                'semestres_label': [f'Semestre {semestre_impar}', f'Semestre {semestre_par}'],
+                'permanencia_perc': permanencia_perc, 'evasao_perc': evasao_perc, 'conclusao_perc': conclusao_perc
+            }
+            
+    # Simplificado: oferece uma lista fixa de anos de estudo para análise
+    anos_de_estudo_disponiveis = list(range(1, 6))
 
+    return {
+        'dados_por_ano': dados_por_ano,
+        'anos_de_estudo_disponiveis': anos_de_estudo_disponiveis
+    }
 
+# O resto do ficheiro permanece igual...
 def _calcular_e_formatar_resposta_json(subquery: Subquery) -> dict:
-    """
-    Monta a resposta final do dashboard em formato JSON.
-    Inclui gráficos por curso, status acadêmico, evasão por curso e trajetória das coortes.
-    """
-
-    # Distribuição de alunos por curso
-    dados_cursos = (
-        db.session.query(Curso.nome, func.count(subquery.c.id))
-        .join(Turma, Curso.id == Turma.curso_id)
-        .join(subquery, Turma.id == subquery.c.turma_id)
-        .group_by(Curso.nome)
-        .all()
-    )
-
-    # Distribuição de alunos por status (ativo, evadido, formado, etc.)
-    dados_status = (
-        db.session.query(subquery.c.status_academico, func.count(subquery.c.id))
-        .group_by(subquery.c.status_academico)
-        .all()
-    )
-
-    # Número de evadidos por curso
-    dados_evasao_curso = (
-        db.session.query(Curso.nome, func.count(subquery.c.id))
-        .join(Turma, Curso.id == Turma.curso_id)
-        .join(subquery, Turma.id == subquery.c.turma_id)
-        .filter(subquery.c.status_academico == 'Evadido')
-        .group_by(Curso.nome)
-        .all()
-    )
-
-    # Gráfico de trajetória (coortes)
+    """ Formata a resposta JSON final para o dashboard, incluindo o resumo de risco. """
+    
+    # Cálculos existentes para os outros gráficos
+    dados_cursos = db.session.query(Curso.nome, func.count(subquery.c.id)).join(Turma, Curso.id == Turma.curso_id).join(subquery, Turma.id == subquery.c.turma_id).group_by(Curso.nome).all()
+    dados_status = db.session.query(subquery.c.status_academico, func.count(subquery.c.id)).group_by(subquery.c.status_academico).all()
+    dados_evasao_curso = db.session.query(Curso.nome, func.count(subquery.c.id)).join(Turma, Curso.id == Turma.curso_id).join(subquery, Turma.id == subquery.c.turma_id).filter(subquery.c.status_academico == 'Evadido').group_by(Curso.nome).all()
     dados_trajetoria = _calcular_e_formatar_dados_trajetoria(subquery)
+
+    # Novo cálculo para o gráfico de risco
+    # 1. Obtém os IDs dos alunos filtrados
+    aluno_ids_filtrados = [row[0] for row in db.session.query(subquery.c.id).all()]
+    
+    # 2. Busca os objetos Aluno correspondentes
+    alunos_para_analise = Aluno.query.filter(Aluno.id.in_(aluno_ids_filtrados)).all()
+    
+    # 3. Calcula o risco para cada aluno e conta os níveis
+    contagem_risco = {'Alto': 0, 'Médio': 0, 'Baixo': 0}
+    for aluno in alunos_para_analise:
+        risco_info = calcular_risco_evasao(aluno)
+        if risco_info['nivel'] in contagem_risco:
+            contagem_risco[risco_info['nivel']] += 1
+            
+    dados_risco = {
+        'labels': list(contagem_risco.keys()),
+        'data': list(contagem_risco.values())
+    }
 
     return {
         'cursos_chart': {'labels': [i[0] for i in dados_cursos], 'data': [i[1] for i in dados_cursos]},
         'status_chart': {'labels': [i[0] for i in dados_status], 'data': [i[1] for i in dados_status]},
         'evasao_curso_chart': {'labels': [i[0] for i in dados_evasao_curso], 'data': [i[1] for i in dados_evasao_curso]},
-        'trajetoria_coorte_chart': dados_trajetoria
+        'trajetoria_coorte_chart': dados_trajetoria,
+        # Adiciona os novos dados à resposta da API
+        'risco_evasao_chart': dados_risco
     }
-
 
 @api_bp.route('/opcoes_filtro')
 def api_opcoes_filtro():
-    """
-    Rota que retorna as opções possíveis para filtros do dashboard.
-    Exemplo: cursos, períodos, sexos, escolas de origem, formas de ingresso e raças.
-    """
     try:
         query = db.session.query(Aluno).join(Turma).join(Curso)
-
-        # Se usuário filtrou por curso, aplica restrição
         curso_selecionado = request.args.get('curso')
         if curso_selecionado:
             query = query.filter(Curso.nome == curso_selecionado)
-
-        # Busca valores únicos de cada campo
+        
         periodos_db = query.with_entities(Turma.periodo).distinct().order_by(Turma.periodo.desc()).all()
         sexos_db = query.with_entities(Aluno.sexo).distinct().filter(Aluno.sexo.isnot(None)).all()
         escolas_db = query.with_entities(Aluno.escola_origem).distinct().filter(Aluno.escola_origem.isnot(None)).all()
         ingressos_db = query.with_entities(Aluno.forma_ingresso).distinct().filter(Aluno.forma_ingresso.isnot(None)).all()
         racas_db = query.with_entities(Aluno.cor_raca).distinct().filter(Aluno.cor_raca.isnot(None)).all()
-
-        # Lista de cursos só é retornada se não houver filtro já aplicado
+        
         cursos = []
         if not curso_selecionado:
             cursos_db = db.session.query(Curso.nome).distinct().order_by(Curso.nome).all()
             cursos = [item[0] for item in cursos_db]
-
-        return jsonify({
-            'cursos': cursos,
-            'periodos': [item[0] for item in periodos_db],
-            'sexos': [item[0] for item in sexos_db],
-            'escolas': [item[0] for item in escolas_db],
-            'ingressos': [item[0] for item in ingressos_db],
-            'racas': [item[0] for item in racas_db]
-        })
-
+            
+        return jsonify({'cursos': cursos, 'periodos': [item[0] for item in periodos_db], 'sexos': [item[0] for item in sexos_db], 'escolas': [item[0] for item in escolas_db], 'ingressos': [item[0] for item in ingressos_db], 'racas': [item[0] for item in racas_db]})
     except Exception as e:
         print(f"Erro em /api/opcoes_filtro: {e}")
         return jsonify(error=f"Erro ao buscar opções de filtro: {e}"), 500
 
-
 @api_bp.route('/dados_dashboard')
 def api_dados_dashboard():
-    """
-    Rota principal do dashboard.
-    Retorna os dados já processados para alimentar os gráficos e estatísticas.
-    """
     try:
         dados_filtrados_subquery = _get_base_query_com_filtros()
         resposta_json = _calcular_e_formatar_resposta_json(dados_filtrados_subquery)
         return jsonify(resposta_json)
     except Exception as e:
         print(f"!!!!!! ERRO NA ROTA /dados_dashboard: {e}")
+        traceback.print_exc()
         return jsonify(error="Erro interno ao buscar dados do dashboard"), 500
