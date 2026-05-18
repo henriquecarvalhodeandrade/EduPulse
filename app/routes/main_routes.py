@@ -3,22 +3,26 @@
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash
 from markupsafe import Markup
 import pandas as pd
-from .. import db
+from .. import db, limiter
 from ..models import Aluno, Turma, Curso, User
-
-# O nome do ficheiro de serviços foi corrigido para corresponder ao seu projeto
-from . import services 
-# Importa a nova função de cálculo de risco
+from . import services
 from .prediction_service import calcular_risco_evasao
+from .decorators import login_required
 
 main_bp = Blueprint('main_bp', __name__)
 
-# --- Rotas de Autenticação e Páginas Estáticas ---
+
+# ---------------------------------------------------------------------------
+# Rotas públicas (autenticação)
+# ---------------------------------------------------------------------------
+
 @main_bp.route('/')
 def home():
     return render_template('index.html')
 
+
 @main_bp.route('/register', methods=['GET', 'POST'])
+@limiter.limit('10 per hour')
 def register():
     if request.method == 'POST':
         email = request.form.get('email')
@@ -27,15 +31,16 @@ def register():
         if user_exists:
             flash('O email fornecido já está em uso. Por favor, tente fazer o login ou use outro email.', 'warning')
             return render_template('register.html')
-        else:
-            new_user = User(email=email, senha=password)
-            db.session.add(new_user)
-            db.session.commit()
-            flash('Conta criada com sucesso! Por favor, faça o login.', 'success')
-            return redirect(url_for('main_bp.login'))
+        new_user = User(email=email, senha=password)
+        db.session.add(new_user)
+        db.session.commit()
+        flash('Conta criada com sucesso! Por favor, faça o login.', 'success')
+        return redirect(url_for('main_bp.login'))
     return render_template('register.html')
 
+
 @main_bp.route('/login', methods=['GET', 'POST'])
+@limiter.limit('20 per hour')
 def login():
     if request.method == 'POST':
         email = request.form.get('email')
@@ -45,9 +50,9 @@ def login():
             session['logged_in'] = True
             session['username'] = user.email
             return redirect(url_for('main_bp.dashboard'))
-        else:
-            flash('Credenciais inválidas. Verifique seu email e senha.', 'danger')
+        flash('Credenciais inválidas. Verifique seu email e senha.', 'danger')
     return render_template('login.html')
+
 
 @main_bp.route('/logout')
 def logout():
@@ -55,33 +60,38 @@ def logout():
     flash('Você foi desconectado com sucesso.', 'success')
     return redirect(url_for('main_bp.home'))
 
+
+# ---------------------------------------------------------------------------
+# Rotas protegidas — páginas internas
+# ---------------------------------------------------------------------------
+
 @main_bp.route('/dashboard')
+@login_required
 def dashboard():
-    if 'logged_in' not in session:
-        return redirect(url_for('main_bp.login'))
     return render_template('dashboard.html', username=session.get('username'))
 
+
 @main_bp.route('/configuracoes')
+@login_required
 def configuracoes():
-    if 'logged_in' not in session:
-        return redirect(url_for('main_bp.login'))
     return render_template('configuracoes.html')
 
-# --- Rotas de Gerenciamento de Alunos (CRUD) ---
+
+# ---------------------------------------------------------------------------
+# Rotas de Gerenciamento de Alunos (CRUD)
+# ---------------------------------------------------------------------------
+
 @main_bp.route('/alunos')
+@login_required
 def listar_alunos():
-    if 'logged_in' not in session:
-        return redirect(url_for('main_bp.login'))
-    
     ordenacao = request.args.get('ordenacao', 'nome')
     if ordenacao == 'recente':
         query = Aluno.query.order_by(Aluno.id.desc())
     else:
         query = Aluno.query.order_by(Aluno.nome_completo)
-    
+
     lista_de_alunos = query.all()
-    
-    # Cria uma nova lista para enviar ao template, com os dados do risco
+
     alunos_com_risco = []
     for aluno in lista_de_alunos:
         risco_info = calcular_risco_evasao(aluno)
@@ -90,13 +100,13 @@ def listar_alunos():
             'risco_nivel': risco_info['nivel'],
             'risco_cor': risco_info['cor']
         })
-        
+
     return render_template('alunos.html', alunos_com_risco=alunos_com_risco)
 
+
 @main_bp.route('/aluno/adicionar', methods=['GET', 'POST'])
+@login_required
 def adicionar_aluno():
-    if 'logged_in' not in session:
-        return redirect(url_for('main_bp.login'))
     if request.method == 'POST':
         services.criar_aluno_com_dados_do_formulario(request.form)
         flash('Aluno adicionado com sucesso!', 'success')
@@ -104,10 +114,10 @@ def adicionar_aluno():
     turmas = Turma.query.join(Curso).order_by(Curso.nome, Turma.periodo).all()
     return render_template('adicionar_aluno.html', turmas=turmas)
 
+
 @main_bp.route('/aluno/editar/<int:aluno_id>', methods=['GET', 'POST'])
+@login_required
 def editar_aluno(aluno_id):
-    if 'logged_in' not in session:
-        return redirect(url_for('main_bp.login'))
     aluno = Aluno.query.get_or_404(aluno_id)
     if request.method == 'POST':
         services.atualizar_aluno_com_dados_do_formulario(aluno, request.form)
@@ -116,10 +126,10 @@ def editar_aluno(aluno_id):
     turmas = Turma.query.join(Curso).order_by(Curso.nome, Turma.periodo).all()
     return render_template('editar_aluno.html', aluno=aluno, turmas=turmas)
 
+
 @main_bp.route('/aluno/toggle_status/<int:aluno_id>', methods=['POST'])
+@login_required
 def toggle_status_aluno(aluno_id):
-    if 'logged_in' not in session:
-        return redirect(url_for('main_bp.login'))
     aluno = Aluno.query.get_or_404(aluno_id)
     if aluno.status_academico == 'Inativo':
         services.ativar_aluno(aluno)
@@ -129,11 +139,14 @@ def toggle_status_aluno(aluno_id):
         flash('Aluno desativado com sucesso.', 'success')
     return redirect(url_for('main_bp.listar_alunos'))
 
-# --- Rota de Importação ---
+
+# ---------------------------------------------------------------------------
+# Rota de Importação
+# ---------------------------------------------------------------------------
+
 @main_bp.route('/importar', methods=['GET', 'POST'])
+@login_required
 def importar_dados():
-    if 'logged_in' not in session:
-        return redirect(url_for('main_bp.login'))
     if request.method == 'POST':
         if 'arquivo_csv' not in request.files or request.files['arquivo_csv'].filename == '':
             flash('Nenhum arquivo selecionado.', 'danger')
@@ -145,10 +158,11 @@ def importar_dados():
                 df = df.astype(object).where(pd.notnull(df), None)
                 adicionados, atualizados = services.processar_importacao_alunos(df)
                 link_para_alunos = url_for('main_bp.listar_alunos', ordenacao='recente')
-                mensagem_html = f"""
-                    Importação concluída! {adicionados} alunos adicionados e {atualizados} atualizados. 
-                    <a href="{link_para_alunos}" class="font-bold underline hover:text-green-900">Clique aqui para ver a lista.</a>
-                """
+                mensagem_html = (
+                    f'Importação concluída! {adicionados} alunos adicionados e {atualizados} atualizados. '
+                    f'<a href="{link_para_alunos}" class="font-bold underline hover:text-green-900">'
+                    f'Clique aqui para ver a lista.</a>'
+                )
                 flash(Markup(mensagem_html), 'success')
             except Exception as e:
                 flash(f'Ocorreu um erro ao processar o arquivo: {e}', 'danger')

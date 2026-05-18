@@ -58,6 +58,7 @@
 
                         {% if item.aluno.status_academico == 'Inativo' %}
                             <form id="form-toggle-{{ item.aluno.id }}" action="{{ url_for('main_bp.toggle_status_aluno', aluno_id=item.aluno.id) }}" method="POST" class="inline ml-4">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="button" 
                                         class="text-green-600 hover:text-green-900 open-modal-button"
                                         data-form-id="form-toggle-{{ item.aluno.id }}"
@@ -68,6 +69,7 @@
                             </form>
                         {% else %}
                              <form id="form-toggle-{{ item.aluno.id }}" action="{{ url_for('main_bp.toggle_status_aluno', aluno_id=item.aluno.id) }}" method="POST" class="inline ml-4">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="button" 
                                         class="text-red-600 hover:text-red-900 open-modal-button"
                                         data-form-id="form-toggle-{{ item.aluno.id }}"
