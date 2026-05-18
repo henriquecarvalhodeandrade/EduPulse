@@ -1,40 +1,113 @@
 {% extends "base.html" %}
 
 {% block title %}Importar Dados{% endblock %}
-
 {% block header_title %}Importar Dados de Alunos (CSV){% endblock %}
 
 {% block content %}
+<div class="space-y-6">
 
-{% block scripts %}
-<script src="{{ url_for('static', filename='js/import.js') }}"></script>
-{% endblock %}
-
-<div class="bg-white p-6 rounded-lg shadow-sm border">
-    <div class="max-w-2xl">
+    <!-- Formulário de upload -->
+    <div class="bg-white p-6 rounded-lg shadow-sm border max-w-2xl">
         <h2 class="text-lg font-semibold text-slate-800">Enviar novo arquivo</h2>
         <p class="mt-1 text-sm text-slate-600">
-            Selecione um arquivo CSV para importar. O sistema irá adicionar novos alunos e atualizar os existentes com base na coluna 'matricula_id'.
+            O sistema adicionará novos alunos e atualizará os existentes com base na coluna
+            <code class="bg-slate-100 px-1 rounded">matricula_id</code>.
         </p>
 
-        <form id="upload-form" action="{{ url_for('main_bp.importar_dados') }}" method="post" enctype="multipart/form-data" class="mt-6 space-y-4">
+        <!-- Colunas esperadas -->
+        <details class="mt-4 text-xs text-slate-500 border rounded p-3 bg-slate-50 cursor-pointer">
+            <summary class="font-medium text-slate-700">Colunas esperadas no CSV</summary>
+            <div class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1">
+                {% for col in [
+                    ('matricula_id','Obrigatório'), ('nome_completo','Obrigatório'),
+                    ('curso_codigo','Obrigatório'), ('turma_periodo','Obrigatório, formato AAAA.S'),
+                    ('turno','Ex: Noturno'), ('status_academico','Ativo / Evadido / Formado'),
+                    ('cpf',''), ('sexo',''), ('cor_raca',''), ('pcd','True/False'),
+                    ('escola_origem','Pública / Particular'), ('forma_ingresso',''),
+                    ('data_ingresso','AAAA-MM-DD'), ('data_nascimento','AAAA-MM-DD'),
+                    ('data_egresso','AAAA-MM-DD'), ('estado_civil',''),
+                    ('ira','0–10'), ('frequencia_periodo','0–100'),
+                    ('renda_bruta_familiar','Valor em R$'), ('cidade_origem',''),
+                ] %}
+                <div>
+                    <span class="font-mono text-slate-700">{{ col[0] }}</span>
+                    {% if col[1] %}<span class="text-slate-400"> — {{ col[1] }}</span>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </details>
+
+        <form id="upload-form" action="{{ url_for('main_bp.importar_dados') }}"
+              method="post" enctype="multipart/form-data" class="mt-6 space-y-4">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div id="drop-zone" class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:border-blue-500 transition-colors">
-                <p class="text-sm text-slate-600">Arraste e solte o seu arquivo CSV aqui ou</p>
-                <button type="button" id="file-select-button" class="mt-2 bg-blue-800 text-white px-4 py-2 rounded-md hover:bg-blue-900">
+
+            <div id="drop-zone"
+                 class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center
+                        cursor-pointer hover:border-blue-500 transition-colors">
+                <svg class="mx-auto h-10 w-10 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                </svg>
+                <p class="mt-2 text-sm text-slate-600">Arraste e solte o CSV aqui ou</p>
+                <button type="button" id="file-select-button"
+                        class="mt-2 bg-blue-800 text-white px-4 py-2 rounded-md hover:bg-blue-900 text-sm">
                     Selecione o arquivo
                 </button>
-                <p id="file-name" class="mt-2 text-sm text-blue-600"></p>
+                <p id="file-name" class="mt-2 text-sm text-blue-600 font-medium"></p>
             </div>
-            
-            <input type="file" name="arquivo_csv" id="arquivo_csv" accept=".csv" required class="hidden" />
+
+            <input type="file" name="arquivo_csv" id="arquivo_csv" accept=".csv" required class="hidden">
 
             <div class="flex justify-end">
-                <button type="submit" class="bg-blue-800 text-white px-6 py-2 rounded-md hover:bg-blue-900">
+                <button type="submit"
+                        class="bg-blue-800 text-white px-6 py-2 rounded-md hover:bg-blue-900">
                     Processar Arquivo
                 </button>
             </div>
         </form>
     </div>
+
+    <!-- Painel de erros de importação -->
+    {% if erros_importacao %}
+    <div class="bg-white p-6 rounded-lg shadow-sm border border-yellow-300 max-w-4xl">
+        <div class="flex items-center gap-2 mb-3">
+            <svg class="w-5 h-5 text-yellow-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            </svg>
+            <h3 class="text-base font-semibold text-yellow-800">
+                {{ erros_importacao | length }} registro(s) não foram importados
+            </h3>
+        </div>
+        <p class="text-sm text-slate-600 mb-4">
+            Corrija os itens abaixo no CSV e reimporte o arquivo.
+        </p>
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-sm divide-y divide-gray-200">
+                <thead class="bg-yellow-50">
+                    <tr>
+                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-600 uppercase">Linha</th>
+                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-600 uppercase">Matrícula</th>
+                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-600 uppercase">Motivo</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    {% for erro in erros_importacao %}
+                    <tr class="hover:bg-yellow-50">
+                        <td class="px-4 py-2 text-gray-500">{{ erro.linha }}</td>
+                        <td class="px-4 py-2 font-mono text-gray-700">{{ erro.matricula }}</td>
+                        <td class="px-4 py-2 text-gray-600">{{ erro.motivo }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/import.js') }}"></script>
 {% endblock %}

@@ -1,6 +1,8 @@
 # app/routes/main_routes.py
 
-from flask import Blueprint, render_template, request, redirect, url_for, session, flash
+import csv
+import io
+from flask import Blueprint, render_template, request, redirect, url_for, session, flash, Response
 from markupsafe import Markup
 import pandas as pd
 from .. import db, limiter
@@ -13,7 +15,7 @@ main_bp = Blueprint('main_bp', __name__)
 
 
 # ---------------------------------------------------------------------------
-# Rotas públicas (autenticação)
+# Rotas públicas
 # ---------------------------------------------------------------------------
 
 @main_bp.route('/')
@@ -25,14 +27,12 @@ def home():
 @limiter.limit('10 per hour')
 def register():
     if request.method == 'POST':
-        email = request.form.get('email')
+        email    = request.form.get('email')
         password = request.form.get('password')
-        user_exists = User.query.filter_by(email=email).first()
-        if user_exists:
-            flash('O email fornecido já está em uso. Por favor, tente fazer o login ou use outro email.', 'warning')
+        if User.query.filter_by(email=email).first():
+            flash('O email fornecido já está em uso.', 'warning')
             return render_template('register.html')
-        new_user = User(email=email, senha=password)
-        db.session.add(new_user)
+        db.session.add(User(email=email, senha=password))
         db.session.commit()
         flash('Conta criada com sucesso! Por favor, faça o login.', 'success')
         return redirect(url_for('main_bp.login'))
@@ -43,12 +43,12 @@ def register():
 @limiter.limit('20 per hour')
 def login():
     if request.method == 'POST':
-        email = request.form.get('email')
+        email    = request.form.get('email')
         password = request.form.get('password')
         user = User.query.filter_by(email=email).first()
         if user and user.check_senha(password):
             session['logged_in'] = True
-            session['username'] = user.email
+            session['username']  = user.email
             return redirect(url_for('main_bp.dashboard'))
         flash('Credenciais inválidas. Verifique seu email e senha.', 'danger')
     return render_template('login.html')
@@ -62,7 +62,7 @@ def logout():
 
 
 # ---------------------------------------------------------------------------
-# Rotas protegidas — páginas internas
+# Páginas internas
 # ---------------------------------------------------------------------------
 
 @main_bp.route('/dashboard')
@@ -78,27 +78,28 @@ def configuracoes():
 
 
 # ---------------------------------------------------------------------------
-# Rotas de Gerenciamento de Alunos (CRUD)
+# Gerenciamento de Alunos (CRUD)
 # ---------------------------------------------------------------------------
 
 @main_bp.route('/alunos')
 @login_required
 def listar_alunos():
     ordenacao = request.args.get('ordenacao', 'nome')
-    if ordenacao == 'recente':
-        query = Aluno.query.order_by(Aluno.id.desc())
-    else:
-        query = Aluno.query.order_by(Aluno.nome_completo)
-
-    lista_de_alunos = query.all()
+    query = (
+        Aluno.query.order_by(Aluno.id.desc())
+        if ordenacao == 'recente'
+        else Aluno.query.order_by(Aluno.nome_completo)
+    )
 
     alunos_com_risco = []
-    for aluno in lista_de_alunos:
+    for aluno in query.all():
         risco_info = calcular_risco_evasao(aluno)
         alunos_com_risco.append({
-            'aluno': aluno,
+            'aluno':       aluno,
             'risco_nivel': risco_info['nivel'],
-            'risco_cor': risco_info['cor']
+            'risco_cor':   risco_info['cor'],
+            'risco_pontos': risco_info['pontos'],
+            'risco_fatores': risco_info['fatores'],
         })
 
     return render_template('alunos.html', alunos_com_risco=alunos_com_risco)
@@ -141,7 +142,7 @@ def toggle_status_aluno(aluno_id):
 
 
 # ---------------------------------------------------------------------------
-# Rota de Importação
+# Importação CSV
 # ---------------------------------------------------------------------------
 
 @main_bp.route('/importar', methods=['GET', 'POST'])
@@ -154,17 +155,89 @@ def importar_dados():
         file = request.files['arquivo_csv']
         if file and file.filename.endswith('.csv'):
             try:
-                df = pd.read_csv(file, dtype={'matricula_id': str, 'turma_periodo': str, 'cpf': str})
-                df = df.astype(object).where(pd.notnull(df), None)
-                adicionados, atualizados = services.processar_importacao_alunos(df)
-                link_para_alunos = url_for('main_bp.listar_alunos', ordenacao='recente')
-                mensagem_html = (
-                    f'Importação concluída! {adicionados} alunos adicionados e {atualizados} atualizados. '
-                    f'<a href="{link_para_alunos}" class="font-bold underline hover:text-green-900">'
-                    f'Clique aqui para ver a lista.</a>'
+                df = pd.read_csv(
+                    file,
+                    dtype={'matricula_id': str, 'turma_periodo': str, 'cpf': str}
                 )
-                flash(Markup(mensagem_html), 'success')
+                df = df.astype(object).where(pd.notnull(df), None)
+                adicionados, atualizados, erros = services.processar_importacao_alunos(df)
+
+                link = url_for('main_bp.listar_alunos', ordenacao='recente')
+                msg = (
+                    f'Importação concluída! <strong>{adicionados}</strong> alunos adicionados '
+                    f'e <strong>{atualizados}</strong> atualizados. '
+                    f'<a href="{link}" class="font-bold underline">Ver lista</a>'
+                )
+                flash(Markup(msg), 'success')
+
+                if erros:
+                    return render_template('importar.html', erros_importacao=erros)
+
             except Exception as e:
-                flash(f'Ocorreu um erro ao processar o arquivo: {e}', 'danger')
+                flash(f'Erro ao processar o arquivo: {e}', 'danger')
         return redirect(url_for('main_bp.importar_dados'))
-    return render_template('importar.html')
+    return render_template('importar.html', erros_importacao=[])
+
+
+# ---------------------------------------------------------------------------
+# Exportação CSV
+# ---------------------------------------------------------------------------
+
+@main_bp.route('/exportar')
+@login_required
+def exportar_alunos():
+    """Exporta a lista completa de alunos com nível de risco em formato CSV."""
+
+    curso_filtro = request.args.get('curso')
+    status_filtro = request.args.get('status')
+
+    query = Aluno.query.join(Turma).join(Curso)
+    if curso_filtro:
+        query = query.filter(Curso.nome == curso_filtro)
+    if status_filtro:
+        query = query.filter(Aluno.status_academico == status_filtro)
+
+    alunos = query.order_by(Aluno.nome_completo).all()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    writer.writerow([
+        'Matrícula', 'Nome', 'Curso', 'Período', 'Turno',
+        'Status', 'Risco', 'Pontuação', 'Fatores de Risco',
+        'IRA', 'Frequência (%)', 'Renda Familiar',
+        'Sexo', 'Cor/Raça', 'PCD', 'Escola de Origem',
+        'Forma de Ingresso', 'Data de Ingresso',
+    ])
+
+    for aluno in alunos:
+        risco = calcular_risco_evasao(aluno)
+        writer.writerow([
+            aluno.matricula_id,
+            aluno.nome_completo,
+            aluno.turma.curso.nome,
+            aluno.turma.periodo,
+            aluno.turma.turno or '',
+            aluno.status_academico,
+            risco['nivel'],
+            risco['pontos'],
+            ' | '.join(risco['fatores']) if risco['fatores'] else '',
+            aluno.ira if aluno.ira is not None else '',
+            aluno.frequencia_periodo if aluno.frequencia_periodo is not None else '',
+            aluno.renda_bruta_familiar if aluno.renda_bruta_familiar is not None else '',
+            aluno.sexo or '',
+            aluno.cor_raca or '',
+            'Sim' if aluno.pcd else 'Não',
+            aluno.escola_origem or '',
+            aluno.forma_ingresso or '',
+            aluno.data_ingresso.strftime('%d/%m/%Y') if aluno.data_ingresso else '',
+        ])
+
+    output.seek(0)
+    return Response(
+        '\ufeff' + output.getvalue(),   # BOM para compatibilidade com Excel
+        mimetype='text/csv; charset=utf-8',
+        headers={
+            'Content-Disposition': 'attachment; filename=relatorio_alunos_edupulse.csv'
+        }
+    )

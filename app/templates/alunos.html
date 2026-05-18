@@ -6,75 +6,115 @@
 
 {% block content %}
 <div class="bg-white p-6 rounded-lg shadow-sm border">
-    <div class="flex justify-end mb-4">
-        <a href="{{ url_for('main_bp.adicionar_aluno') }}" class="bg-blue-800 text-white px-4 py-2 rounded-md hover:bg-blue-900">
-            Adicionar Novo Aluno
+    <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+        <div class="flex gap-2">
+            <a href="{{ url_for('main_bp.exportar_alunos') }}"
+               class="inline-flex items-center bg-green-700 text-white px-4 py-2 rounded-md hover:bg-green-800 text-sm">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                Exportar CSV
+            </a>
+        </div>
+        <a href="{{ url_for('main_bp.adicionar_aluno') }}"
+           class="bg-blue-800 text-white px-4 py-2 rounded-md hover:bg-blue-900 text-sm">
+            + Adicionar Novo Aluno
         </a>
     </div>
 
-    <div class="mt-6 overflow-x-auto">
+    <div class="mt-2 overflow-x-auto">
         <table id="tabela-alunos" class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nome Completo</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Curso</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status Acadêmico</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Risco de Evasão</th>
-                    <th scope="col" class="relative px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nome Completo</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Curso</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Risco de Evasão</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fatores</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
                 {% for item in alunos_com_risco %}
-                <tr>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ item.aluno.nome_completo }}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ item.aluno.turma.curso.nome }}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm">
-                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                            {% if item.aluno.status_academico == 'Ativo' %} bg-green-100 text-green-800
-                            {% elif item.aluno.status_academico == 'Evadido' %} bg-red-100 text-red-800
-                            {% elif item.aluno.status_academico == 'Trancado' %} bg-yellow-100 text-yellow-800
-                            {% elif item.aluno.status_academico == 'Formado' %} bg-blue-100 text-blue-800
-                            {% else %} bg-gray-100 text-gray-800
-                            {% endif %}">
+                <tr class="hover:bg-slate-50">
+                    <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ item.aluno.nome_completo }}</td>
+                    <td class="px-6 py-4 text-sm text-gray-500">{{ item.aluno.turma.curso.nome }}</td>
+
+                    <td class="px-6 py-4 text-sm">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full
+                            {% if item.aluno.status_academico == 'Ativo' %}bg-green-100 text-green-800
+                            {% elif item.aluno.status_academico == 'Evadido' %}bg-red-100 text-red-800
+                            {% elif item.aluno.status_academico == 'Trancado' %}bg-yellow-100 text-yellow-800
+                            {% elif item.aluno.status_academico == 'Formado' %}bg-blue-100 text-blue-800
+                            {% else %}bg-gray-100 text-gray-800{% endif %}">
                             {{ item.aluno.status_academico }}
                         </span>
                     </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+
+                    <td class="px-6 py-4 text-sm">
                         {% if item.risco_nivel != 'N/A' %}
-                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                                {% if item.risco_cor == 'red' %} bg-red-100 text-red-800
-                                {% elif item.risco_cor == 'yellow' %} bg-yellow-100 text-yellow-800
-                                {% elif item.risco_cor == 'green' %} bg-green-100 text-green-800
-                                {% else %} bg-gray-100 text-gray-800
-                                {% endif %}">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full
+                                {% if item.risco_cor == 'red' %}bg-red-100 text-red-800
+                                {% elif item.risco_cor == 'yellow' %}bg-yellow-100 text-yellow-800
+                                {% elif item.risco_cor == 'green' %}bg-green-100 text-green-800
+                                {% else %}bg-gray-100 text-gray-800{% endif %}">
                                 {{ item.risco_nivel }}
+                                {% if item.risco_pontos > 0 %}
+                                    <span class="ml-1 opacity-60">({{ item.risco_pontos }}pts)</span>
+                                {% endif %}
                             </span>
                         {% else %}
-                            <span class="text-xs text-gray-500">{{ item.risco_nivel }}</span>
+                            <span class="text-xs text-gray-400">—</span>
                         {% endif %}
                     </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                        <a href="{{ url_for('main_bp.editar_aluno', aluno_id=item.aluno.id) }}" class="text-blue-600 hover:text-blue-900">Editar</a>
+
+                    <td class="px-6 py-4 text-xs text-gray-500 max-w-xs">
+                        {% if item.risco_fatores %}
+                            <ul class="space-y-0.5">
+                                {% for fator in item.risco_fatores %}
+                                    <li class="flex items-center gap-1">
+                                        <span class="w-1.5 h-1.5 rounded-full flex-shrink-0
+                                            {% if item.risco_cor == 'red' %}bg-red-400
+                                            {% elif item.risco_cor == 'yellow' %}bg-yellow-400
+                                            {% else %}bg-green-400{% endif %}">
+                                        </span>
+                                        {{ fator }}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <span class="text-gray-400">—</span>
+                        {% endif %}
+                    </td>
+
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <a href="{{ url_for('main_bp.editar_aluno', aluno_id=item.aluno.id) }}"
+                           class="text-blue-600 hover:text-blue-900">Editar</a>
 
                         {% if item.aluno.status_academico == 'Inativo' %}
-                            <form id="form-toggle-{{ item.aluno.id }}" action="{{ url_for('main_bp.toggle_status_aluno', aluno_id=item.aluno.id) }}" method="POST" class="inline ml-4">
+                            <form id="form-toggle-{{ item.aluno.id }}"
+                                  action="{{ url_for('main_bp.toggle_status_aluno', aluno_id=item.aluno.id) }}"
+                                  method="POST" class="inline ml-4">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="button" 
+                                <button type="button"
                                         class="text-green-600 hover:text-green-900 open-modal-button"
                                         data-form-id="form-toggle-{{ item.aluno.id }}"
                                         data-modal-title="Reativar Aluno"
-                                        data-modal-body="Tem a certeza que deseja reativar o aluno '{{ item.aluno.nome_completo }}'? O status será alterado para Ativo.">
+                                        data-modal-body="Deseja reativar o aluno '{{ item.aluno.nome_completo }}'?">
                                     Ativar
                                 </button>
                             </form>
                         {% else %}
-                             <form id="form-toggle-{{ item.aluno.id }}" action="{{ url_for('main_bp.toggle_status_aluno', aluno_id=item.aluno.id) }}" method="POST" class="inline ml-4">
+                            <form id="form-toggle-{{ item.aluno.id }}"
+                                  action="{{ url_for('main_bp.toggle_status_aluno', aluno_id=item.aluno.id) }}"
+                                  method="POST" class="inline ml-4">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="button" 
+                                <button type="button"
                                         class="text-red-600 hover:text-red-900 open-modal-button"
                                         data-form-id="form-toggle-{{ item.aluno.id }}"
                                         data-modal-title="Desativar Aluno"
-                                        data-modal-body="Tem a certeza que deseja desativar o aluno '{{ item.aluno.nome_completo }}'? Os dados serão mantidos, mas o status será alterado para Inativo.">
+                                        data-modal-body="Deseja desativar o aluno '{{ item.aluno.nome_completo }}'? Os dados serão mantidos.">
                                     Remover
                                 </button>
                             </form>
@@ -83,7 +123,9 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="5" class="px-6 py-4 text-center text-sm text-gray-500">Nenhum aluno encontrado.</td>
+                    <td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">
+                        Nenhum aluno encontrado.
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -93,18 +135,18 @@
 {% endblock %}
 
 {% block scripts %}
-    <link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css" rel="stylesheet" type="text/css">
-    <script src="https://cdn.jsdelivr.net/npm/simple-datatables@latest" type="text/javascript"></script>
-
+    <link href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/simple-datatables@latest"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const dataTable = new simpleDatatables.DataTable("#tabela-alunos", {
+            new simpleDatatables.DataTable("#tabela-alunos", {
                 searchable: true,
                 sortable: true,
-                perPage: 10,
+                perPage: 15,
+                columns: [{ select: 4, sortable: false }],
                 labels: {
                     placeholder: "Pesquisar...",
-                    perPage: "Entradas por página",
+                    perPage: "Registros por página",
                     noRows: "Nenhum registro encontrado",
                     info: "Mostrando de {start} a {end} de {rows} registros",
                 }
