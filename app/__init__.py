@@ -19,7 +19,11 @@ def create_app():
     # Carrega as configurações a partir de variáveis de ambiente para maior segurança.
     # O segundo argumento de os.environ.get() é um valor padrão para desenvolvimento.
     app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'uma-chave-secreta-muito-forte-e-dificil-de-adivinhar')
-    app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', "postgresql://postgres:#henR901.@localhost:5432/csp_dashboard")
+    db_url = os.environ.get('DATABASE_URL', "postgresql://postgres:#henR901.@localhost:5432/csp_dashboard")
+    # Replit provides postgres:// but SQLAlchemy requires postgresql://
+    if db_url.startswith('postgres://'):
+        db_url = db_url.replace('postgres://', 'postgresql://', 1)
+    app.config['SQLALCHEMY_DATABASE_URI'] = db_url
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
     # Inicializa as extensões com a aplicação

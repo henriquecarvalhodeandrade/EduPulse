@@ -62,4 +62,4 @@ def seed_db():
         print("Banco de dados populado com sucesso! Agora você pode importar o ficheiro CSV dos alunos.")
 
 if __name__ == '__main__':
-    app.run()
+    app.run(host='0.0.0.0', port=5000)
